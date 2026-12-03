@@ -1,0 +1,9 @@
+{
+  "name": "weaver-of-walls",
+  "private": true,
+  "type": "module",
+  "description": "Development tooling for the Weaver of Walls Foundry VTT module. Not part of the released package.",
+  "scripts": {
+    "test": "node --test tests/*.test.js"
+  }
+}

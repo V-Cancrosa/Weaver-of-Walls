@@ -1,0 +1,16 @@
+<!-- Weaver of Walls guide (en). Keep the chapters (data-guide-section, data-audience) the same as in guide.pl.html. -->
+<section data-guide-section="about" data-audience="gm"><h2 id="wow-guide-about">What Weaver of Walls is</h2>
+<p>Weaver of Walls is for putting up the walls of your maps fast and clean: draw rooms, cut doors, windows and bars into walls, and stack floors on Foundry V14's native scene levels.</p>
+<p>This is version <b>0.1</b>: the module's foundation, with no canvas tools yet. The plan for the next versions is below.</p></section>
+<section data-guide-section="roadmap" data-audience="gm"><h2 id="wow-guide-roadmap">Plan</h2>
+<ol>
+<li><b>Rooms.</b> Rectangle and polygon, snapped to the grid. A new room sticks to its neighbour's walls (a shared wall is made once), and where it runs into an existing room it wraps around it, for example into an L. A room stays an object: moved or resized, it rebuilds its walls. Later: ovals, circles, diamonds, trapezoids.</li>
+<li><b>Openings in walls.</b> Click a wall to cut a door, window or bars of a set width. Doors travel with their wall when a room changes.</li>
+<li><b>Levels.</b> A floor wizard that suggests the outline of the level below, a default storey height, stairs, ladders, lifts and trapdoors, and galleries over tall halls.</li>
+</ol></section>
+<section data-guide-section="threshold" data-audience="gm"><h2 id="wow-guide-threshold">Working with Threshold</h2>
+<p>Weaver of Walls works on its own and cuts plain Foundry doors and windows. With the <b>Threshold</b> module enabled, cut openings will get its barrier profiles: textures, opening ajar, durability.</p></section>
+<section data-guide-section="players" data-audience="all"><h2 id="wow-guide-players">For players</h2>
+<p>Nothing changes for you yet. Once floors arrive, taking the stairs or a lift will take a moment: you'll see a notice, and your token will be on its way for a few seconds.</p></section>
+<section data-guide-section="open" data-audience="all"><h2 id="wow-guide-open">How to open this guide</h2>
+<p><b>Module Settings → Weaver of Walls guide</b>, or as a macro: <code>game.modules.get("weaver-of-walls").api.guide()</code>.</p></section>

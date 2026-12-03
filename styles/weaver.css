@@ -1,0 +1,141 @@
+/* Weaver of Walls styles. */
+
+/* ---- Welcome / guide window ---- */
+.wow-guide-window .window-content { padding: 0; overflow: hidden; display: flex; flex-direction: column; min-height: 0; }
+.wow-guide {
+  --wow-accent: #4fb3a9;
+  --wow-red: #c0392b;
+  --wow-green: #27ae60;
+  --wow-yellow: #d4a017;
+  --wow-line: var(--color-border, rgba(127, 127, 127, 0.35));
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+}
+.wow-guide > * { padding-left: 1.25rem; padding-right: 1.25rem; }
+.wow-guide-header {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  padding-top: 1rem;
+  padding-bottom: 1rem;
+  border-bottom: 1px solid var(--wow-line);
+  background: linear-gradient(90deg, color-mix(in srgb, var(--wow-accent) 18%, transparent), transparent 70%);
+}
+.wow-guide-logo {
+  display: grid;
+  place-items: center;
+  width: 3rem;
+  height: 3rem;
+  border-radius: 10px;
+  background: var(--wow-accent);
+  color: #1b1b1b;
+  font-size: 1.5rem;
+}
+.wow-guide-header h1 { margin: 0; border: none; font-size: 1.6rem; line-height: 1.1; }
+.wow-guide-header p { margin: 0.15rem 0 0; opacity: 0.75; font-size: var(--font-size-13, 13px); }
+.wow-guide-link { margin-left: auto; white-space: nowrap; }
+.wow-guide h2 {
+  margin: 0 0 0.5rem;
+  padding-bottom: 0.3rem;
+  border-bottom: 1px solid var(--wow-line);
+  font-size: 1.25rem;
+}
+.wow-guide h2 i { color: var(--wow-accent); margin-right: 0.25rem; }
+.wow-guide h3 { margin: 0.75rem 0 0.25rem; font-size: 1rem; border: none; }
+.wow-guide-news { padding-top: 1rem; padding-bottom: 1rem; }
+.wow-guide-news > ul { margin: 0.25rem 0; padding-left: 1.2rem; }
+.wow-guide-news li { margin: 0.3rem 0; }
+.wow-guide-date { margin: -0.3rem 0 0.4rem; font-size: var(--font-size-12, 12px); opacity: 0.6; font-weight: normal; }
+.wow-guide-earlier { margin-top: 0.5rem; border: 1px solid var(--wow-line); border-radius: 6px; padding: 0.4rem 0.75rem; }
+.wow-guide-earlier summary { cursor: pointer; font-weight: bold; }
+.wow-guide-quiet { opacity: 0.7; font-style: italic; }
+.wow-guide-manual { padding-top: 1rem; padding-bottom: 1rem; border-top: 6px solid color-mix(in srgb, var(--wow-accent) 25%, transparent); }
+.wow-guide-manual-title { border-bottom: none !important; }
+.wow-guide-toc { display: flex; flex-wrap: wrap; gap: 0.3rem; margin-bottom: 1rem; }
+.wow-guide-toc[hidden] { display: none; }
+.wow-guide-toc a {
+  padding: 0.15rem 0.55rem;
+  border: 1px solid var(--wow-line);
+  border-radius: 999px;
+  font-size: var(--font-size-12, 12px);
+  cursor: pointer;
+}
+.wow-guide-toc a:hover { border-color: var(--wow-accent); }
+.wow-guide-body section { margin-bottom: 1.4rem; scroll-margin-top: 0.5rem; }
+.wow-guide-body p, .wow-guide-body li { line-height: 1.5; }
+.wow-guide-body ul, .wow-guide-body ol { padding-left: 1.3rem; }
+.wow-guide-body pre {
+  padding: 0.6rem 0.75rem;
+  border-radius: 6px;
+  background: rgba(0, 0, 0, 0.35);
+  overflow-x: auto;
+  font-size: var(--font-size-12, 12px);
+}
+.wow-guide-body code { font-family: var(--font-mono, monospace); }
+.wow-guide-footer {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-top: auto;
+  padding-top: 0.6rem;
+  padding-bottom: 0.6rem;
+  border-top: 1px solid var(--wow-line);
+  background: var(--color-cool-5, var(--background, #1d1f24));
+}
+.wow-guide-footer label { display: inline-flex; align-items: center; gap: 0.4rem; }
+.wow-guide-footer button { width: auto; padding: 0.3rem 1rem; }
+
+/* Illustrations: theme-aware via currentColor and the accent colour. */
+.wow-fig { margin: 0.5rem 0 0.9rem; }
+.wow-fig svg { display: block; width: 100%; height: auto; max-height: 15rem; border-radius: 8px; background: rgba(127, 127, 127, 0.08); }
+.wow-fig figcaption { margin-top: 0.3rem; font-size: var(--font-size-12, 12px); opacity: 0.7; text-align: center; }
+.wow-fig .s-text { fill: currentColor; font-size: 14px; font-family: inherit; }
+.wow-fig .s-small { font-size: 12px; }
+.wow-fig .s-bold { font-weight: bold; }
+.wow-fig .s-mono { font-family: var(--font-mono, monospace); font-size: 13px; }
+.wow-fig .s-muted-text { opacity: 0.65; }
+.wow-fig .s-accent-text { fill: var(--wow-accent); }
+.wow-fig .s-red-text { fill: var(--wow-red); font-size: 18px; }
+.wow-fig .s-panel { fill: rgba(127, 127, 127, 0.12); stroke: var(--wow-line); }
+.wow-fig .s-panel2 { fill: rgba(127, 127, 127, 0.18); }
+.wow-fig .s-input { fill: rgba(0, 0, 0, 0.25); stroke: var(--wow-line); }
+.wow-fig .s-button { fill: rgba(127, 127, 127, 0.3); }
+.wow-fig .s-stroke { fill: none; stroke: currentColor; stroke-width: 1.5; }
+.wow-fig .s-muted-line { stroke: var(--wow-line); stroke-width: 2; }
+.wow-fig .s-accent-line { stroke: var(--wow-accent); stroke-width: 3; }
+.wow-fig .s-badge { fill: var(--wow-accent); }
+.wow-fig .s-badge-text { fill: #1b1b1b; font-weight: bold; font-size: 13px; }
+.wow-fig .s-arrow { fill: none; stroke: var(--wow-accent); stroke-width: 2; stroke-dasharray: 5 4; }
+.wow-guide .s-arrow-head { fill: var(--wow-accent); }
+.wow-guide .s-arrow-head-g { fill: var(--wow-green); }
+.wow-fig .s-faded { opacity: 0.35; }
+.wow-fig .s-redf { fill: color-mix(in srgb, var(--wow-red) 55%, transparent); }
+.wow-fig .s-greenf { fill: color-mix(in srgb, var(--wow-green) 50%, transparent); }
+.wow-fig .s-yellowf { fill: color-mix(in srgb, var(--wow-yellow) 50%, transparent); }
+.wow-fig .s-outline { stroke: var(--wow-accent); stroke-width: 2; }
+.wow-fig .s-dot { fill: var(--wow-accent); }
+.wow-fig .s-wall-line { stroke: #8a8a8a; stroke-width: 8; stroke-linecap: round; }
+.wow-fig .s-door-line { stroke: #8a5a30; stroke-width: 6; }
+.wow-fig .s-glass-line { stroke: #8fd3f0; stroke-width: 5; }
+.wow-fig .s-range { fill: color-mix(in srgb, var(--wow-accent) 10%, transparent); stroke: var(--wow-accent); stroke-width: 1.5; stroke-dasharray: 6 5; }
+.wow-fig .s-token-green { fill: var(--wow-green); stroke: #111; stroke-width: 1.5; }
+.wow-fig .s-token-red { fill: var(--wow-red); stroke: #111; stroke-width: 1.5; }
+.wow-fig .s-ray-green { stroke: var(--wow-green); stroke-width: 2; }
+.wow-fig .s-ray-red { stroke: var(--wow-red); stroke-width: 2; stroke-dasharray: 4 4; }
+.wow-fig .s-leaf { stroke: var(--wow-accent); stroke-width: 7; stroke-linecap: round; }
+.wow-fig .s-helper { stroke: var(--wow-red); stroke-width: 3; stroke-dasharray: 7 5; }
+.wow-fig .s-arc { fill: none; stroke: currentColor; stroke-opacity: 0.4; stroke-dasharray: 3 4; }
+.wow-fig .s-hinge { fill: #f5f5f5; stroke: #222; stroke-width: 2; }
+.wow-fig .s-end { fill: none; stroke: currentColor; stroke-width: 2; }
+.wow-fig .s-mouse { fill: rgba(127, 127, 127, 0.15); stroke: currentColor; stroke-width: 2; }
+.wow-fig .s-wheel { fill: var(--wow-accent); }
+.wow-fig .s-bar-bg { fill: rgba(0, 0, 0, 0.55); }
+.wow-fig .s-bar-yellow { fill: #e3b400; }

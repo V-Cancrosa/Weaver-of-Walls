@@ -1,0 +1,26 @@
+{
+  "WOW": {
+    "Settings": {
+      "Guide": {
+        "Name": "Przewodnik Weaver of Walls",
+        "Label": "Otwórz przewodnik",
+        "Hint": "Co nowego w tej wersji i jak korzystać z Weaver of Walls."
+      },
+      "ShowWelcome": {
+        "Name": "Pokazuj okno powitalne po aktualizacjach",
+        "Hint": "Otwiera się raz po każdej aktualizacji z nowościami i przewodnikiem. Ustawienie każdego użytkownika z osobna."
+      }
+    },
+    "Guide": {
+      "Title": "Weaver of Walls — przewodnik",
+      "Tagline": "Pomieszczenia, otwory i poziomy dla Foundry VTT",
+      "WhatsNew": "Co nowego w wersji",
+      "Earlier": "Wcześniejsze aktualizacje, których nie widziałeś",
+      "Manual": "Instrukcja obsługi",
+      "PlayerManual": "Co dotyczy ciebie",
+      "NothingForPlayers": "Nic, co zmienia sposób gry.",
+      "ShowOnUpdate": "Pokazuj to okno po aktualizacjach",
+      "Close": "Rozumiem"
+    }
+  }
+}

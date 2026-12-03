@@ -1,0 +1,22 @@
+[
+  {
+    "version": "0.1.0",
+    "date": "2026-12-03",
+    "pl": {
+      "gm": [
+        "Pierwsza wersja: fundament modułu. Okno powitalne z nowościami i przewodnikiem (Ustawienia modułu → Przewodnik Weaver of Walls).",
+        "Wykrywa moduł Threshold, jeśli jest włączony; w kolejnych wersjach wstawiane drzwi, okna i kraty dostaną jego profile.",
+        "Narzędzia do rysowania pomieszczeń, wstawiania otworów i budowania pięter pojawią się w następnych wersjach (plan w przewodniku)."
+      ],
+      "players": []
+    },
+    "en": {
+      "gm": [
+        "First release: the module's foundation. A welcome window with what's new and the guide (Module Settings → Weaver of Walls guide).",
+        "Detects the Threshold module when it is enabled; in later versions, cut doors, windows and bars will get its barrier profiles.",
+        "The tools for drawing rooms, cutting openings and building floors arrive in the next versions (see the plan in the guide)."
+      ],
+      "players": []
+    }
+  }
+]

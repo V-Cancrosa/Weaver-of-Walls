@@ -1,0 +1,26 @@
+{
+  "WOW": {
+    "Settings": {
+      "Guide": {
+        "Name": "Weaver of Walls guide",
+        "Label": "Open the guide",
+        "Hint": "What's new in this version and how to use Weaver of Walls."
+      },
+      "ShowWelcome": {
+        "Name": "Show the welcome window after updates",
+        "Hint": "Opens once per update with what's new and the guide. Your own choice; other users keep theirs."
+      }
+    },
+    "Guide": {
+      "Title": "Weaver of Walls — guide",
+      "Tagline": "Rooms, openings and levels for Foundry VTT",
+      "WhatsNew": "What's new in version",
+      "Earlier": "Earlier updates you haven't seen",
+      "Manual": "User guide",
+      "PlayerManual": "What concerns you",
+      "NothingForPlayers": "Nothing that changes how you play.",
+      "ShowOnUpdate": "Show this window after updates",
+      "Close": "Got it"
+    }
+  }
+}
