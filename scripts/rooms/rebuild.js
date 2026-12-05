@@ -1,0 +1,52 @@
+import { MODULE_ID, SYNC_OPTION } from "../core/constants.js";
+import { planWalls } from "./wall-plan.js";
+import { thresholdAPI } from "../core/threshold-bridge.js";
+import { pauseWatch } from "./watch-pause.js";
+
+/** Does this Foundry have scene levels (V14+)? */
+export const hasLevels = () => (globalThis.game?.release?.generation ?? 0) >= 14;
+
+/**
+ * Bring the scene's Weaver walls in line with its rooms: one batch each of deletes, updates
+ * and creates, all marked with the sync option.
+ * @param {object} [opts]
+ * @param {{roomId: string, dx: number, dy: number}} [opts.moved]  a room that was just moved
+ * @returns {Promise<{created: object[], plan: object}>}
+ */
+export async function rebuild(scene, { moved } = {}) {
+  const rooms = scene.getFlag(MODULE_ID, "rooms") ?? [];
+  const walls = Array.from(scene.walls, w => ({ ...w.toObject(), id: w.id }));
+  const plan = planWalls({ rooms, walls, withLevels: hasLevels(), moved });
+  const options = { [SYNC_OPTION]: true };
+  if (plan.delete.length) await scene.deleteEmbeddedDocuments("Wall", plan.delete, options);
+  if (plan.update.length) await scene.updateEmbeddedDocuments("Wall", plan.update, options);
+  const created = plan.create.length ? await scene.createEmbeddedDocuments("Wall", plan.create, options) : [];
+  await applyProfiles(scene, plan, created);
+  if (plan.lost.length) ui.notifications.warn(game.i18n.format("WOW.Room.OverrideLost", { n: plan.lost.length }));
+  return { created, plan };
+}
+
+/**
+ * Give walls their room's Threshold profile: new walls with one, and walls whose profile changed.
+ * Taking a profile away is left to Threshold's own wall sheet.
+ */
+async function applyProfiles(scene, plan, created) {
+  const api = thresholdAPI();
+  if (!api?.apply) return;
+  const byProfile = new Map();
+  const add = (profile, wall) => {
+    if (!profile || !wall) return;
+    if (!byProfile.has(profile)) byProfile.set(profile, []);
+    byProfile.get(profile).push(wall);
+  };
+  for (const wall of created) add(wall.flags?.[MODULE_ID]?.wall?.profile, wall);
+  const key = `flags.${MODULE_ID}.wall.profile`;
+  for (const u of plan.update) if (key in u) add(u[key], scene.walls.get(u._id));
+  for (const [profile, walls] of byProfile) {
+    try {
+      await pauseWatch(() => api.apply(profile, walls));
+    } catch (err) {
+      console.error(`[WOW] Threshold could not apply profile "${profile}".`, err);
+    }
+  }
+}

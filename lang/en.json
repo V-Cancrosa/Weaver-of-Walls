@@ -21,6 +21,42 @@
       "NothingForPlayers": "Nothing that changes how you play.",
       "ShowOnUpdate": "Show this window after updates",
       "Close": "Got it"
+    },
+    "Room": {
+      "DefaultName": "Room {n}",
+      "Empty": "Nothing is left of this room: other rooms already take up all of that space.",
+      "Invalid": "This outline crosses itself. Draw a room whose edges don't cross.",
+      "OverrideLost": "{n} hand-edited wall(s) had nowhere to go after this change and were removed with their settings."
+    },
+    "Controls": {
+      "Title": "Weaver of Walls",
+      "Rect": "Rectangular room (drag; Shift: no snapping)",
+      "Polygon": "Polygon room (click corners; click the first, Enter or right-click to close; Esc cancels)",
+      "Undo": "Undo the last room change (Ctrl+Z)",
+      "NothingToUndo": "Nothing to undo.",
+      "Edit": "Select room (drag to move, drag a corner to reshape, Delete removes, double-click for settings)"
+    },
+    "RoomPanel": {
+      "Title": "Room",
+      "Name": "Name",
+      "Walls": "Walls of this room",
+      "move": "Movement",
+      "sight": "Sight",
+      "light": "Light",
+      "sound": "Sound",
+      "Sense": {
+        "Normal": "Blocks",
+        "Limited": "Limited",
+        "Proximity": "Proximity",
+        "Distance": "Distance",
+        "None": "Passes through"
+      },
+      "Profile": "Threshold profile",
+      "NoProfile": "None (plain walls)",
+      "ProfileHint": "Applied to this room's walls. To remove a profile from a wall, use Threshold's tab in the wall sheet.",
+      "Taken": "Walls you edited or deleted by hand",
+      "Restore": "Give them back to the room",
+      "Save": "Save"
     }
   }
 }

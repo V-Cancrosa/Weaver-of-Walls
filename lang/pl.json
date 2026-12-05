@@ -21,6 +21,42 @@
       "NothingForPlayers": "Nic, co zmienia sposób gry.",
       "ShowOnUpdate": "Pokazuj to okno po aktualizacjach",
       "Close": "Rozumiem"
+    },
+    "Room": {
+      "DefaultName": "Pokój {n}",
+      "Empty": "Z tego pokoju nic nie zostało: całe to miejsce zajmują już inne pokoje.",
+      "Invalid": "Ten obrys przecina sam siebie. Narysuj pokój, którego krawędzie się nie krzyżują.",
+      "OverrideLost": "Ręcznie poprawione ściany ({n}) nie miały gdzie zostać po tej zmianie i zniknęły razem z ustawieniami."
+    },
+    "Controls": {
+      "Title": "Weaver of Walls",
+      "Rect": "Pokój prostokątny (przeciągnij; Shift: bez przyciągania)",
+      "Polygon": "Pokój wielokątny (klikaj narożniki; klik w pierwszy, Enter lub prawy przycisk zamyka; Esc anuluje)",
+      "Undo": "Cofnij ostatnią zmianę pokoi (Ctrl+Z)",
+      "NothingToUndo": "Nie ma czego cofnąć.",
+      "Edit": "Wybierz pokój (przeciągnij, by przesunąć; przeciągnij narożnik, by zmienić kształt; Delete usuwa; dwuklik: ustawienia)"
+    },
+    "RoomPanel": {
+      "Title": "Pokój",
+      "Name": "Nazwa",
+      "Walls": "Ściany tego pokoju",
+      "move": "Ruch",
+      "sight": "Wzrok",
+      "light": "Światło",
+      "sound": "Dźwięk",
+      "Sense": {
+        "Normal": "Blokuje",
+        "Limited": "Ograniczony",
+        "Proximity": "Bliskość",
+        "Distance": "Odległość",
+        "None": "Przepuszcza"
+      },
+      "Profile": "Profil Threshold",
+      "NoProfile": "Brak (zwykłe ściany)",
+      "ProfileHint": "Nadawany ścianom tego pokoju. Aby zdjąć profil ze ściany, użyj zakładki Threshold w oknie ściany.",
+      "Taken": "Ściany poprawione lub usunięte ręcznie",
+      "Restore": "Oddaj je pokojowi",
+      "Save": "Zapisz"
     }
   }
 }
