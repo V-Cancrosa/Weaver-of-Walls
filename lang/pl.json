@@ -21,6 +21,11 @@
       "NothingForPlayers": "Nic, co zmienia sposób gry.",
       "ShowOnUpdate": "Pokazuj to okno po aktualizacjach",
       "Close": "Rozumiem"
+    },
+    "Room": {
+      "DefaultName": "Pokój {n}",
+      "Empty": "Z tego pokoju nic nie zostało: całe to miejsce zajmują już inne pokoje.",
+      "Invalid": "Ten obrys przecina sam siebie. Narysuj pokój, którego krawędzie się nie krzyżują."
     }
   }
 }

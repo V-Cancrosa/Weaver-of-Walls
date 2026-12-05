@@ -21,6 +21,11 @@
       "NothingForPlayers": "Nothing that changes how you play.",
       "ShowOnUpdate": "Show this window after updates",
       "Close": "Got it"
+    },
+    "Room": {
+      "DefaultName": "Room {n}",
+      "Empty": "Nothing is left of this room: other rooms already take up all of that space.",
+      "Invalid": "This outline crosses itself. Draw a room whose edges don't cross."
     }
   }
 }

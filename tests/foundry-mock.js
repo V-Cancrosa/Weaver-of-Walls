@@ -31,6 +31,77 @@ export function installFoundryMock({ isGM = true, modules = {} } = {}) {
   };
   globalThis.Hooks = makeHooks();
   globalThis.canvas = { scene: { grid: { distance: 5 } } };
+  globalThis.game.release = { generation: 14 };
+  globalThis.game.i18n = { localize: k => k, format: (k, data) => `${k} ${JSON.stringify(data)}` };
+  let ids = 0;
+  globalThis.foundry = { utils: { randomID: () => `id${++ids}` } };
+  const notes = [];
+  globalThis.ui = { notifications: { notes, warn: m => notes.push(["warn", m]), info: m => notes.push(["info", m]) } };
+}
+
+/** A Foundry Collection: a Map that iterates its values. */
+class MockCollection extends Map {
+  [Symbol.iterator]() { return this.values(); }
+}
+
+/** Set a value at a dotted path, creating objects on the way. */
+function setPath(object, path, value) {
+  const parts = path.split(".");
+  const last = parts.pop();
+  let target = object;
+  for (const part of parts) target = target[part] ??= {};
+  target[last] = value;
+}
+
+let wallIds = 0;
+/** A wall document: plain data plus toObject(). */
+export class MockWall {
+  constructor(data) {
+    Object.assign(this, structuredClone(data));
+    this.id ??= `wall${++wallIds}`;
+    this.flags ??= {};
+  }
+  get document() { return this; }
+  toObject() {
+    const { id, ...rest } = structuredClone({ ...this });
+    return { _id: id, ...rest };
+  }
+}
+
+/** A scene with flags and an embedded Wall collection; records the options of each write. */
+export class MockScene {
+  constructor({ id = "scene1", flags = {}, walls = [] } = {}) {
+    this.id = id;
+    this.flags = structuredClone(flags);
+    this.walls = new MockCollection(walls.map(w => new MockWall(w)).map(w => [w.id, w]));
+    this.calls = [];
+  }
+  getFlag(scope, key) { return this.flags[scope]?.[key]; }
+  async setFlag(scope, key, value) { return this.update({ [`flags.${scope}.${key}`]: value }); }
+  async update(changes, options = {}) {
+    this.calls.push({ op: "update", options });
+    for (const [k, v] of Object.entries(changes)) setPath(this, k, structuredClone(v));
+    return this;
+  }
+  async createEmbeddedDocuments(type, data, options = {}) {
+    this.calls.push({ op: "create", type, options });
+    const made = data.map(d => new MockWall(d));
+    for (const w of made) this.walls.set(w.id, w);
+    return made;
+  }
+  async updateEmbeddedDocuments(type, updates, options = {}) {
+    this.calls.push({ op: "updateWalls", type, options });
+    for (const { _id, ...changes } of updates) {
+      const w = this.walls.get(_id);
+      for (const [k, v] of Object.entries(changes)) setPath(w, k, structuredClone(v));
+    }
+  }
+  async deleteEmbeddedDocuments(type, ids, options = {}) {
+    this.calls.push({ op: "delete", type, options });
+    const gone = ids.map(id => this.walls.get(id));
+    for (const id of ids) this.walls.delete(id);
+    return gone;
+  }
 }
 
 export function readJSON(path) {
