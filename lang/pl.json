@@ -26,6 +26,14 @@
       "DefaultName": "Pokój {n}",
       "Empty": "Z tego pokoju nic nie zostało: całe to miejsce zajmują już inne pokoje.",
       "Invalid": "Ten obrys przecina sam siebie. Narysuj pokój, którego krawędzie się nie krzyżują."
+    },
+    "Controls": {
+      "Title": "Weaver of Walls",
+      "Rect": "Pokój prostokątny (przeciągnij; Shift: bez przyciągania)",
+      "Polygon": "Pokój wielokątny (klikaj narożniki; klik w pierwszy, Enter lub prawy przycisk zamyka; Esc anuluje)",
+      "Select": "Wybierz pokój (przeciągnij, by przesunąć; przeciągnij narożnik, by zmienić kształt; Delete usuwa; dwuklik: ustawienia)",
+      "Undo": "Cofnij ostatnią zmianę pokoi (Ctrl+Z)",
+      "NothingToUndo": "Nie ma czego cofnąć."
     }
   }
 }

@@ -14,7 +14,12 @@ test("the module starts: settings on init, API on ready", async () => {
     set: async (mod, key, value) => values.set(key, value)
   };
   globalThis.window = { innerHeight: 900 };
-  globalThis.foundry = { applications: { api: { ApplicationV2: class {} } } };
+  globalThis.foundry = {
+    applications: { api: { ApplicationV2: class {} } },
+    canvas: { layers: { InteractionLayer: class {} } },
+    utils: { mergeObject: (a, b) => ({ ...a, ...b }) }
+  };
+  globalThis.CONFIG = { Canvas: { layers: {} } };
   // The welcome window would open on a first run; record it instead of rendering.
   const opened = [];
   globalThis.fetch = async url => { opened.push(url); return { ok: false, status: 404 }; };
@@ -27,6 +32,10 @@ test("the module starts: settings on init, API on ready", async () => {
     Hooks.callAll("init");
     assert.ok(registered.includes("weaver-of-walls.showWelcome"));
     assert.ok(registered.includes("menu:weaver-of-walls.guide"));
+    assert.equal(typeof CONFIG.Canvas.layers.weaver.layerClass, "function");
+    const controls = {};
+    Hooks.callAll("getSceneControlButtons", controls);
+    assert.ok(controls.weaver);
     Hooks.callAll("ready");
     assert.equal(typeof self.api.guide, "function");
     assert.equal(self.api.version, (await import("../scripts/core/constants.js")).MODULE_VERSION);
