@@ -53,5 +53,5 @@ Dziennik projektu: ustalenia z rozmów, żeby nie ginęły między sesjami. Aktu
 
 ## Następne kroki
 
-1. Dokończyć projekt (podejście do geometrii pokoi: biblioteka operacji na wielokątach vs. własny kod), spisać specyfikację.
-2. 0.2 — pomieszczenia. 3. 0.3 — otwory. 4. 0.4 — poziomy.
+1. Silnik kształtów: **wbudowany ClipperLib Foundry** (decyzja 2026-12-05). Projekt: `docs/superpowers/specs/2026-12-05-weaver-of-walls-design.md` (czeka na akceptację).
+2. 0.2 pokoje · 0.3 otwory · 0.4 poziomy · 0.5 przejścia (schody/windy, przejście trwa) · 0.6 kształty.
