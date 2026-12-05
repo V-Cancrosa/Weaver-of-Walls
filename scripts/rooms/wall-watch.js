@@ -1,6 +1,7 @@
 import { MODULE_ID, SYNC_OPTION, WALL_FIELDS } from "../core/constants.js";
 import { getRooms, setRooms } from "./room-store.js";
 import { rebuild } from "./rebuild.js";
+import { isWatchPaused } from "./watch-pause.js";
 
 /**
  * Hand edits to Weaver's walls. Dragging an end detaches the wall (Weaver stops managing it);
@@ -26,7 +27,7 @@ export function classifyWallChange(wall, changes, options = {}) {
 }
 
 async function onUpdateWall(wall, changes, options, userId) {
-  if (userId !== game.user.id || !game.user.isGM) return;
+  if (userId !== game.user.id || !game.user.isGM || isWatchPaused()) return;
   const kind = classifyWallChange(wall, changes, options);
   if (kind === "detach") {
     await wall.update({ [`flags.${MODULE_ID}.wall.detached`]: true }, { [SYNC_OPTION]: true });
@@ -37,7 +38,7 @@ async function onUpdateWall(wall, changes, options, userId) {
 }
 
 async function onDeleteWall(wall, options, userId) {
-  if (userId !== game.user.id || !game.user.isGM) return;
+  if (userId !== game.user.id || !game.user.isGM || isWatchPaused()) return;
   const flag = flagOf(wall);
   if (!flag || flag.detached || options[SYNC_OPTION]) return;
   const scene = wall.parent;

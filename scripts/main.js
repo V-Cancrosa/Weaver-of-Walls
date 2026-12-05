@@ -5,6 +5,7 @@ import { registerSettings } from "./core/settings.js";
 import { getWeaverLayerClass } from "./canvas/weaver-layer.js";
 import { addControls } from "./canvas/controls.js";
 import { registerWallWatch } from "./rooms/wall-watch.js";
+import { openRoomPanel } from "./ui/room-panel.js";
 
 Hooks.once("init", () => {
   registerSettings();
@@ -15,6 +16,7 @@ Hooks.once("init", () => {
     if (scene === canvas.scene && canvas.weaver?.active) canvas.weaver.refresh();
   });
   registerWallWatch();
+  Hooks.on(`${MODULE_ID}.roomDoubleClick`, (scene, roomId) => openRoomPanel(scene, roomId));
   console.info(`${LOG_PREFIX} Initializing Weaver of Walls ${MODULE_VERSION}.`);
 });
 

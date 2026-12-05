@@ -34,6 +34,28 @@
       "Select": "Select room (drag to move, drag a corner to reshape, Delete removes, double-click for settings)",
       "Undo": "Undo the last room change (Ctrl+Z)",
       "NothingToUndo": "Nothing to undo."
+    },
+    "RoomPanel": {
+      "Title": "Room",
+      "Name": "Name",
+      "Walls": "Walls of this room",
+      "move": "Movement",
+      "sight": "Sight",
+      "light": "Light",
+      "sound": "Sound",
+      "Sense": {
+        "Normal": "Blocks",
+        "Limited": "Limited",
+        "Proximity": "Proximity",
+        "Distance": "Distance",
+        "None": "Passes through"
+      },
+      "Profile": "Threshold profile",
+      "NoProfile": "None (plain walls)",
+      "ProfileHint": "Applied to this room's walls. To remove a profile from a wall, use Threshold's tab in the wall sheet.",
+      "Taken": "Walls you edited or deleted by hand",
+      "Restore": "Give them back to the room",
+      "Save": "Save"
     }
   }
 }

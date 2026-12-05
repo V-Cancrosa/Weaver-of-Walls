@@ -34,6 +34,28 @@
       "Select": "Wybierz pokój (przeciągnij, by przesunąć; przeciągnij narożnik, by zmienić kształt; Delete usuwa; dwuklik: ustawienia)",
       "Undo": "Cofnij ostatnią zmianę pokoi (Ctrl+Z)",
       "NothingToUndo": "Nie ma czego cofnąć."
+    },
+    "RoomPanel": {
+      "Title": "Pokój",
+      "Name": "Nazwa",
+      "Walls": "Ściany tego pokoju",
+      "move": "Ruch",
+      "sight": "Wzrok",
+      "light": "Światło",
+      "sound": "Dźwięk",
+      "Sense": {
+        "Normal": "Blokuje",
+        "Limited": "Ograniczony",
+        "Proximity": "Bliskość",
+        "Distance": "Odległość",
+        "None": "Przepuszcza"
+      },
+      "Profile": "Profil Threshold",
+      "NoProfile": "Brak (zwykłe ściany)",
+      "ProfileHint": "Nadawany ścianom tego pokoju. Aby zdjąć profil ze ściany, użyj zakładki Threshold w oknie ściany.",
+      "Taken": "Ściany poprawione lub usunięte ręcznie",
+      "Restore": "Oddaj je pokojowi",
+      "Save": "Zapisz"
     }
   }
 }

@@ -139,3 +139,10 @@
 .wow-fig .s-wheel { fill: var(--wow-accent); }
 .wow-fig .s-bar-bg { fill: rgba(0, 0, 0, 0.55); }
 .wow-fig .s-bar-yellow { fill: #e3b400; }
+
+/* ---- Room panel ---- */
+.wow-room-panel .window-content { gap: 0.5rem; }
+.wow-room-panel fieldset { margin: 0.25rem 0; }
+.wow-room-restore { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; padding: 0.4rem 0.6rem; border: 1px dashed #5fcfc2; border-radius: 6px; }
+.wow-room-restore p { margin: 0; }
+.wow-room-restore button { width: auto; }

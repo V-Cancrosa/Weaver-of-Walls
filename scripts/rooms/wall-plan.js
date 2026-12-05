@@ -52,6 +52,8 @@ function changesFor(wall, want, { moving = false } = {}) {
   for (const f of WALL_FIELDS) {
     if (!overrides.includes(f) && wall[f] !== want.settings[f]) changes[f] = want.settings[f];
   }
+  const profile = want.settings.threshold ?? null;
+  if (!overrides.includes("threshold") && (flag.profile ?? null) !== profile) changes[`${FLAG}.profile`] = profile;
   return changes;
 }
 
@@ -105,6 +107,7 @@ export function planWalls({ rooms, walls, clipper = globalThis.ClipperLib, withL
       door: 0,
       flags: { [MODULE_ID]: { wall: { key: want.key, rooms: want.rooms } } }
     };
+    if (want.settings.threshold) data.flags[MODULE_ID].wall.profile = want.settings.threshold;
     if (withLevels) data.levels = want.levels;
     plan.create.push(data);
   }
