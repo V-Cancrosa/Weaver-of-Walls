@@ -1,5 +1,31 @@
 [
   {
+    "version": "0.2.0",
+    "date": "2026-12-05",
+    "pl": {
+      "gm": [
+        "Rysowanie pokoi: prostokąt i wielokąt w nowej grupie narzędzi Weaver of Walls. Pokój to obiekt, a ściany powstają z niego same.",
+        "Przyciąganie do wierzchołków i linii ścian, potem do siatki (Shift wyłącza). Wspólna ściana sąsiednich pokoi powstaje raz.",
+        "Nowy pokój owija się wokół istniejących (np. „elka” na narożniku); pokój w środku innego wycina w nim wnękę.",
+        "Zaznaczanie, przesuwanie, zmiana kształtu i usuwanie pokoi; ściany przebudowują się same i zachowują swoje ustawienia.",
+        "Ręczne poprawki ścian są szanowane (odpięcie, zapamiętane ustawienia, usunięte nie odrastają); w ustawieniach pokoju można je mu oddać.",
+        "Cofanie do 20 zmian pokoi (Ctrl+Z). Z modułem Threshold: profil przeszkody dla ścian pokoju."
+      ],
+      "players": []
+    },
+    "en": {
+      "gm": [
+        "Drawing rooms: rectangle and polygon in the new Weaver of Walls tool group. A room is an object, and its walls are made from it.",
+        "Snapping to wall vertices and lines, then to the grid (Shift turns it off). A wall shared by neighbouring rooms is made once.",
+        "A new room wraps around existing ones (e.g. an L at a corner); a room inside another carves a cavity in it.",
+        "Select, move, reshape and delete rooms; walls are rebuilt by themselves and keep their settings.",
+        "Hand edits to walls are respected (detached, remembered settings, deleted ones don't grow back); the room settings can give them back.",
+        "Undo up to 20 room changes (Ctrl+Z). With Threshold: a barrier profile for a room's walls."
+      ],
+      "players": []
+    }
+  },
+  {
     "version": "0.1.0",
     "date": "2026-12-03",
     "pl": {

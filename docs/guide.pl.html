@@ -1,7 +1,32 @@
 <!-- Weaver of Walls guide (pl). Keep the chapters (data-guide-section, data-audience) the same as in guide.en.html. -->
 <section data-guide-section="about" data-audience="gm"><h2 id="wow-guide-about">Czym jest Weaver of Walls</h2>
 <p>Weaver of Walls ma szybko i czysto stawiać ściany na twoich mapach. Rysujesz pomieszczenia, wstawiasz w ściany drzwi, okna i kraty, układasz piętra na natywnych poziomach sceny z Foundry V14.</p>
-<p>To wersja <b>0.1</b>: fundament modułu, jeszcze bez narzędzi na mapie. Poniżej plan kolejnych wersji.</p></section>
+<p>Wersja <b>0.2</b>: rysowanie pokoi. Plan kolejnych wersji jest niżej.</p></section>
+<section data-guide-section="rooms" data-audience="gm"><h2 id="wow-guide-rooms">Pokoje</h2><figure class="wow-fig"><svg viewBox="0 0 560 190" role="img" aria-label="Nowy pokój owija się wokół narożnika; schowek w hali tworzy wnękę">
+<rect x="30" y="30" width="110" height="90" class="s-panel"/>
+<rect x="95" y="80" width="110" height="90" fill="none" class="s-accent-line" stroke-dasharray="6 5"/>
+<path d="M30 30 H140 V120 H30 Z" fill="none" class="s-wall-line"/>
+<text x="85" y="20" text-anchor="middle" class="s-text s-small">rysujesz na narożniku</text>
+<path d="M225 100 H255" class="s-accent-line"/><path d="M250 94 l8 6 l-8 6" fill="none" class="s-accent-line"/>
+<path d="M280 30 H390 V120 H280 Z" fill="none" class="s-wall-line"/>
+<path d="M390 80 H455 V170 H345 V120" fill="none" class="s-wall-line"/>
+<path d="M390 80 V120 M345 120 H390" stroke="#ffc857" stroke-width="6"/>
+<text x="400" y="150" class="s-text s-small s-accent-text">„elka”</text>
+<rect x="470" y="40" width="80" height="80" fill="none" class="s-wall-line"/>
+<rect x="495" y="65" width="30" height="30" fill="none" class="s-wall-line"/>
+<text x="510" y="140" text-anchor="middle" class="s-text s-small">wnęka</text>
+</svg><figcaption>Nowy pokój omija istniejący i owija się wokół niego. Pokój narysowany w środku innego wycina w nim wnękę. Wspólne ściany (pomarańczowe w podglądzie) powstają raz.</figcaption></figure>
+<p>W pasku narzędzi sceny wybierz grupę <b>Weaver of Walls</b> (ikona kielni).</p>
+<ul>
+<li><b>Pokój prostokątny</b>: przeciągnij. <b>Pokój wielokątny</b>: klikaj narożniki; klik w pierwszy narożnik, Enter albo prawy przycisk zamyka, Esc anuluje.</li>
+<li>Punkty przyciągają się do wierzchołków i linii ścian (także daleko od samej ściany, żeby pokój stanął w jednej linii z sąsiadem), a potem do siatki. <b>Shift</b> wyłącza przyciąganie.</li>
+<li>Podgląd pokazuje, czym pokój się stanie: ściany, które powstaną, wspólne z sąsiadem na pomarańczowo, i wymiary. Czerwony obrys: z pokoju nic by nie zostało.</li>
+<li>Nowy pokój nie rusza istniejących: zajmuje tylko wolne miejsce. Pokój narysowany w całości wewnątrz innego wycina w nim wnękę (schowek, kolumna).</li>
+<li><b>Wybierz pokój</b>: klik zaznacza, przeciągnięcie przesuwa, przeciągnięcie białego uchwytu zmienia kształt, <b>Delete</b> usuwa, dwuklik otwiera ustawienia. Przesuwany lub zmieniany pokój ustępuje innym, a pokój, który go omijał, odrasta w zwolnione miejsce.</li>
+<li><b>Cofnij</b> (przycisk albo <b>Ctrl+Z</b>) cofa do 20 ostatnich zmian pokoi na scenie.</li>
+</ul>
+<p><b>Ustawienia pokoju</b> (dwuklik): nazwa, co ściany blokują (ruch, wzrok, światło, dźwięk) i, z modułem Threshold, profil przeszkody dla ścian pokoju.</p>
+<p><b>Ręczne poprawki są twoje.</b> Zmiana ustawień ściany Weavera zostaje zapamiętana i przetrwa przebudowę. Przeciągnięcie końca ściany ją odpina: Weaver już jej nie rusza. Ściana usunięta ręcznie nie odrasta. W ustawieniach pokoju przycisk <b>Oddaj je pokojowi</b> przywraca takie ściany.</p></section>
 <section data-guide-section="roadmap" data-audience="gm"><h2 id="wow-guide-roadmap">Plan</h2>
 <ol>
 <li><b>Pomieszczenia.</b> Prostokąt i wielokąt z przyciąganiem do siatki. Nowy pokój przykleja się do ścian sąsiada (wspólna ściana powstaje raz), a gdy wejdzie na istniejący pokój, owija się wokół niego, np. w „elkę”. Pokój zostaje obiektem: przesunięty lub powiększony przebudowuje swoje ściany. Później owale, okręgi, romby, trapezy.</li>

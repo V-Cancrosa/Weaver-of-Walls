@@ -1,7 +1,32 @@
 <!-- Weaver of Walls guide (en). Keep the chapters (data-guide-section, data-audience) the same as in guide.pl.html. -->
 <section data-guide-section="about" data-audience="gm"><h2 id="wow-guide-about">What Weaver of Walls is</h2>
 <p>Weaver of Walls is for putting up the walls of your maps fast and clean: draw rooms, cut doors, windows and bars into walls, and stack floors on Foundry V14's native scene levels.</p>
-<p>This is version <b>0.1</b>: the module's foundation, with no canvas tools yet. The plan for the next versions is below.</p></section>
+<p>Version <b>0.2</b>: drawing rooms. The plan for the next versions is below.</p></section>
+<section data-guide-section="rooms" data-audience="gm"><h2 id="wow-guide-rooms">Rooms</h2><figure class="wow-fig"><svg viewBox="0 0 560 190" role="img" aria-label="A new room wraps around a corner; a closet inside a hall makes a cavity">
+<rect x="30" y="30" width="110" height="90" class="s-panel"/>
+<rect x="95" y="80" width="110" height="90" fill="none" class="s-accent-line" stroke-dasharray="6 5"/>
+<path d="M30 30 H140 V120 H30 Z" fill="none" class="s-wall-line"/>
+<text x="85" y="20" text-anchor="middle" class="s-text s-small">drawn over a corner</text>
+<path d="M225 100 H255" class="s-accent-line"/><path d="M250 94 l8 6 l-8 6" fill="none" class="s-accent-line"/>
+<path d="M280 30 H390 V120 H280 Z" fill="none" class="s-wall-line"/>
+<path d="M390 80 H455 V170 H345 V120" fill="none" class="s-wall-line"/>
+<path d="M390 80 V120 M345 120 H390" stroke="#ffc857" stroke-width="6"/>
+<text x="400" y="150" class="s-text s-small s-accent-text">an L</text>
+<rect x="470" y="40" width="80" height="80" fill="none" class="s-wall-line"/>
+<rect x="495" y="65" width="30" height="30" fill="none" class="s-wall-line"/>
+<text x="510" y="140" text-anchor="middle" class="s-text s-small">cavity</text>
+</svg><figcaption>A new room goes around an existing one. A room drawn inside another carves a cavity in it. Shared walls (orange in the preview) are made once.</figcaption></figure>
+<p>In the scene controls, pick the <b>Weaver of Walls</b> group (the trowel icon).</p>
+<ul>
+<li><b>Rectangular room</b>: drag. <b>Polygon room</b>: click the corners; click the first corner, press Enter or right-click to close, Esc cancels.</li>
+<li>Points snap to wall vertices and wall lines (even far from the wall itself, so a room lines up with its neighbour), then to the grid. <b>Shift</b> turns snapping off.</li>
+<li>The preview shows what the room will become: the walls it will get, the ones shared with a neighbour in orange, and its size. A red outline: nothing would be left of the room.</li>
+<li>A new room leaves existing ones alone: it only takes free space. A room drawn wholly inside another carves a cavity in it (a closet, a pillar).</li>
+<li><b>Select room</b>: click selects, drag moves, drag a white handle to reshape, <b>Delete</b> removes, double-click opens its settings. A room you move or reshape yields to the others, and a room that went around it grows back into the freed space.</li>
+<li><b>Undo</b> (the button or <b>Ctrl+Z</b>) takes back up to the last 20 room changes on the scene.</li>
+</ul>
+<p><b>Room settings</b> (double-click): name, what its walls block (movement, sight, light, sound) and, with Threshold, a barrier profile for the room's walls.</p>
+<p><b>Your hand edits are yours.</b> Changing a Weaver wall's settings is remembered and survives rebuilds. Dragging a wall's end detaches it: Weaver no longer touches it. A wall you delete by hand doesn't grow back. In the room settings, <b>Give them back to the room</b> restores such walls.</p></section>
 <section data-guide-section="roadmap" data-audience="gm"><h2 id="wow-guide-roadmap">Plan</h2>
 <ol>
 <li><b>Rooms.</b> Rectangle and polygon, snapped to the grid. A new room sticks to its neighbour's walls (a shared wall is made once), and where it runs into an existing room it wraps around it, for example into an L. A room stays an object: moved or resized, it rebuilds its walls. Later: ovals, circles, diamonds, trapezoids.</li>

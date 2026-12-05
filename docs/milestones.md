@@ -51,8 +51,17 @@ Dziennik projektu: ustalenia z rozmów, żeby nie ginęły między sesjami. Aktu
 | Wersja | Data | Zakres |
 |---|---|---|
 | 0.1.0 | 2026-12-03 | Szkielet: manifest, okno powitalne/przewodnik PL/EN, wykrywanie Threshold, testy, CI z wydaniem, baner i ikona. |
+| 0.2.0 | 2026-12-05 | Pokoje: prostokąt, wielokąt, przyciąganie, owijanie, wnęki, ściany wspólne, edycja, odpinanie/tłumienie ścian, cofanie, panel pokoju, profil Threshold. Plan: `docs/superpowers/plans/2026-12-05-rooms-0.2.md`. |
+
+## Lista kontrolna 0.2 (do sprawdzenia w Foundry przez autora — w środowisku Claude nie ma Foundry)
+
+1. Prostokąt na pustej scenie → 4 ściany. 2. Drugi obok, przyciągnięty → wspólna ściana pojedyncza.
+3. Drugi na narożniku → „elka”. 4. Schowek w hali → wnęka. 5. Przesunięcie pokoju → ściany jadą, sąsiad odrasta.
+6. Ręczne przeciągnięcie końca ściany → odpięta, przebudowa jej nie rusza; usunięta ręcznie nie wraca; „Oddaj je pokojowi” przywraca.
+7. Ctrl+Z i przycisk Cofnij. 8. Z Threshold: profil w panelu pokoju trafia na jego ściany.
+9. Klawisze Esc/Delete/Ctrl+Z na V13 (rdzeń woła _onDismissKey/_onDeleteKey/_onUndoKey — sprawdzić, czy V13 też).
 
 ## Następne kroki
 
 1. Silnik kształtów: **wbudowany ClipperLib Foundry** (decyzja 2026-12-05). Projekt: `docs/superpowers/specs/2026-12-05-weaver-of-walls-design.md` (zaakceptowany 2026-12-05).
-2. 0.2 pokoje · 0.3 otwory · 0.4 poziomy · 0.5 przejścia (schody/windy, przejście trwa) · 0.6 kształty.
+2. ~~0.2 pokoje~~ (wydane, czeka na sprawdzenie w Foundry) · 0.3 otwory · 0.4 poziomy · 0.5 przejścia (schody/windy, przejście trwa) · 0.6 kształty.

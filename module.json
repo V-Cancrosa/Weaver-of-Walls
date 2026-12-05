@@ -1,8 +1,8 @@
 {
   "id": "weaver-of-walls",
   "title": "Weaver of Walls",
-  "description": "<p><strong>Weaver of Walls</strong> builds the walls of your maps for you, fast and clean: draw rooms that join their neighbours instead of overlapping, cut doors, windows and bars into walls, and stack floors on Foundry V14's native scene levels, linked by stairs, ladders, lifts and trapdoors.</p><p><em>Early development: version 0.1 is the foundation (welcome window and guide); the drawing tools arrive in the next versions.</em> Works on its own; with <strong>Threshold</strong> active, openings get Threshold barrier profiles.</p>",
-  "version": "0.1.0",
+  "description": "<p><strong>Weaver of Walls</strong> builds the walls of your maps for you, fast and clean: draw rooms that join their neighbours instead of overlapping, cut doors, windows and bars into walls, and stack floors on Foundry V14's native scene levels, linked by stairs, ladders, lifts and trapdoors.</p><p><em>Early development: version 0.2 draws rooms; openings and levels arrive in the next versions.</em> Works on its own; with <strong>Threshold</strong> active, openings get Threshold barrier profiles.</p>",
+  "version": "0.2.0",
   "authors": [
     {
       "name": "V-Cancrosa"
@@ -10,7 +10,7 @@
   ],
   "url": "https://github.com/V-Cancrosa/Weaver-of-Walls",
   "manifest": "https://github.com/V-Cancrosa/Weaver-of-Walls/releases/latest/download/module.json",
-  "download": "https://github.com/V-Cancrosa/Weaver-of-Walls/releases/download/v0.1.0/weaver-of-walls.zip",
+  "download": "https://github.com/V-Cancrosa/Weaver-of-Walls/releases/download/v0.2.0/weaver-of-walls.zip",
   "readme": "https://github.com/V-Cancrosa/Weaver-of-Walls#readme",
   "bugs": "https://github.com/V-Cancrosa/Weaver-of-Walls/issues",
   "changelog": "https://github.com/V-Cancrosa/Weaver-of-Walls/blob/main/docs/changelog.json",

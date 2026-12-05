@@ -4,7 +4,7 @@
 
 *Rooms, openings and levels for Foundry VTT: put up the walls of your maps fast and clean.*
 
-**Version:** 0.1.0 · **Target:** Foundry Virtual Tabletop V13–V14 (levels need V14) · **Status:** early development
+**Version:** 0.2.0 · **Target:** Foundry Virtual Tabletop V13–V14 (levels need V14) · **Status:** early development
 
 ## Installation
 
@@ -18,7 +18,7 @@ Enable **Weaver of Walls** in your world's Manage Modules.
 
 ## What it will do
 
-Version 0.1 is the foundation: the welcome window, the guide and the link to Threshold. The tools arrive in this order:
+Version 0.2 draws rooms (item 1 below, without the extra shapes). The rest arrives in this order:
 
 1. **Rooms.** Rectangle and polygon, snapped to the grid. A new room sticks to its neighbours' walls (a shared wall is made once), and where it runs into an existing room it wraps around it, e.g. into an L. Rooms stay objects: move or resize one and its walls are rebuilt. Later: ovals, circles, diamonds, trapezoids.
 2. **Openings.** Click a wall to cut a door, window or bars of a set width. Doors travel with their wall when a room changes.
