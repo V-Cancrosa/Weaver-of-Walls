@@ -19,7 +19,8 @@ Dziennik projektu: ustalenia z rozmów, żeby nie ginęły między sesjami. Aktu
 - Pokój = zapamiętany kształt (dane sceny), ściany powstają z niego. Pokój zostaje obiektem: przesunięty/zmieniony przebudowuje ściany.
 - Przyciąganie: krawędź nowego pokoju przykleja się do linii ściany sąsiada; wspólny odcinek = jedna ściana. Asymetria dozwolona (dobudówka).
 - Owijanie: istniejący pokój jest nienaruszalny, nowy zajmuje tylko wolne miejsce (np. „elka” na narożniku).
-- Propozycja (nie potwierdzona): kształt w całości wewnątrz innego wycina z niego wnękę (schowek, kolumna).
+- Potwierdzone: edytowany pokój ustępuje innym (staje się „najmłodszy”); pokój, który go omijał, może odrosnąć w zwolnione miejsce.
+- Potwierdzone: kształt w całości wewnątrz innego wycina z niego wnękę (schowek, kolumna).
 - Ściany Weavera są oznaczone flagą; ręczna zmiana ściany Weavera ją „odpina” (Weaver przestaje nią zarządzać), z akcją „przywróć do pokoju”.
 - Ustawienia ścian (ruch/światło/dźwięk, profil Threshold) przeżywają przebudowę: domyślne na pokoju, nadpisanie na odcinku.
 - Kształty: prostokąt, wielokąt; później owal, okrąg (odcinki, gęstość do ustawienia), romb, trapez.
@@ -53,5 +54,5 @@ Dziennik projektu: ustalenia z rozmów, żeby nie ginęły między sesjami. Aktu
 
 ## Następne kroki
 
-1. Silnik kształtów: **wbudowany ClipperLib Foundry** (decyzja 2026-12-05). Projekt: `docs/superpowers/specs/2026-12-05-weaver-of-walls-design.md` (czeka na akceptację).
+1. Silnik kształtów: **wbudowany ClipperLib Foundry** (decyzja 2026-12-05). Projekt: `docs/superpowers/specs/2026-12-05-weaver-of-walls-design.md` (zaakceptowany 2026-12-05).
 2. 0.2 pokoje · 0.3 otwory · 0.4 poziomy · 0.5 przejścia (schody/windy, przejście trwa) · 0.6 kształty.

@@ -1,6 +1,6 @@
 # Weaver of Walls — projekt pierwszej wersji (rdzeń: pokoje, otwory, poziomy)
 
-Status: do akceptacji · 2026-12-05 · źródło ustaleń: rozmowa z autorem, `docs/milestones.md`
+Status: zaakceptowany (decyzje 6.3 potwierdzone przez autora) · 2026-12-05 · źródło ustaleń: rozmowa z autorem, `docs/milestones.md`
 
 ## 1. Po co
 
@@ -92,9 +92,9 @@ Kształt wynikowy pokoju (po owinięciu) **nie jest zapisywany** — liczy się 
 ### 6.3 Owijanie i pierwszeństwo
 - Kształt pokoju = `source` − suma `source` pokoi o wcześniejszym `order` na tych samych poziomach.
 - Nowy pokój dostaje `order` = ostatni ⇒ istniejące są nienaruszalne, nowy owija się wokół nich.
-- **[decyzja do potwierdzenia]** Edytowany (przesunięty/zmieniony) pokój też staje się ostatni ⇒ to on ustępuje innym.
+- Edytowany (przesunięty/zmieniony) pokój też staje się ostatni ⇒ to on ustępuje innym.
   Skutek uboczny: pokój, który wcześniej musiał go omijać, może „odrosnąć” w zwolnione miejsce.
-- **[decyzja do potwierdzenia] Wnęka:** jeśli `source` nowego pokoju leży w całości wewnątrz innego pokoju, dostaje
+- **Wnęka:** jeśli `source` nowego pokoju leży w całości wewnątrz innego pokoju, dostaje
   pierwszeństwo przed nim i wycina w nim dziurę (schowek, kolumna, klatka schodowa w hali).
 - Jeśli owinięcie rozcina pokój na kilka kawałków, pokój zostaje jednym obiektem z kilkoma kawałkami.
 - Pokój, z którego po owinięciu nic nie zostaje, nie powstaje (komunikat).
