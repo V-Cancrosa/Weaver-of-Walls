@@ -1,5 +1,6 @@
 // Minimal stand-ins for the Foundry globals Weaver of Walls touches, enough for unit tests.
 import { readFileSync } from "node:fs";
+import { createRequire } from "node:module";
 
 /** A tiny Hooks with on/once/callAll, enough to test hook-driven code. */
 function makeHooks() {
@@ -34,4 +35,9 @@ export function installFoundryMock({ isGM = true, modules = {} } = {}) {
 
 export function readJSON(path) {
   return JSON.parse(readFileSync(new URL(path, import.meta.url), "utf8"));
+}
+
+/** The same ClipperLib Foundry ships, for geometry tests. */
+export function loadClipper() {
+  return createRequire(import.meta.url)("./vendor/clipper.cjs");
 }
