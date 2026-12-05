@@ -26,7 +26,7 @@ function makeHooks() {
  */
 export function installFoundryMock({ isGM = true, modules = {} } = {}) {
   globalThis.game = {
-    user: { isGM },
+    user: { id: "u1", isGM },
     modules: new Map(Object.entries(modules))
   };
   globalThis.Hooks = makeHooks();
@@ -62,9 +62,15 @@ export class MockWall {
     this.flags ??= {};
   }
   get document() { return this; }
+  async update(changes, options = {}) {
+    this.parent?.calls.push({ op: "wallUpdate", options });
+    for (const [k, v] of Object.entries(changes)) setPath(this, k, structuredClone(v));
+    return this;
+  }
   toObject() {
-    const { id, ...rest } = structuredClone({ ...this });
-    return { _id: id, ...rest };
+    const { id, parent, ...rest } = { ...this };
+    void parent;
+    return { _id: id, ...structuredClone(rest) };
   }
 }
 
@@ -74,6 +80,7 @@ export class MockScene {
     this.id = id;
     this.flags = structuredClone(flags);
     this.walls = new MockCollection(walls.map(w => new MockWall(w)).map(w => [w.id, w]));
+    for (const w of this.walls.values()) w.parent = this;
     this.calls = [];
   }
   getFlag(scope, key) { return this.flags[scope]?.[key]; }
@@ -86,6 +93,7 @@ export class MockScene {
   async createEmbeddedDocuments(type, data, options = {}) {
     this.calls.push({ op: "create", type, options });
     const made = data.map(d => new MockWall(d));
+    for (const w of made) w.parent = this;
     for (const w of made) this.walls.set(w.id, w);
     return made;
   }

@@ -42,6 +42,10 @@ function changesFor(wall, want, { moving = false } = {}) {
   if (moving) {
     changes.c = want.c;
     changes[`${FLAG}.key`] = want.key;
+  } else {
+    const c = wall.c ?? [];
+    const levels = want.key.split("@")[1];
+    if (segmentKey([c[0], c[1]], [c[2], c[3]], levels) !== want.key) changes.c = want.c;
   }
   if (!sameList(flag.rooms, want.rooms)) changes[`${FLAG}.rooms`] = want.rooms;
   const overrides = flag.overrides ?? [];

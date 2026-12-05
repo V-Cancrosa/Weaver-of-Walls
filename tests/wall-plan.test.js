@@ -110,3 +110,12 @@ test("levels are written only when asked", () => {
   const p = planWalls({ rooms: [room("A", 1, [0, 0, 200, 200], { levels: ["L1"] })], walls: [], clipper: C, withLevels: true });
   assert.deepEqual(p.create[0].levels, ["L1"]);
 });
+
+test("a managed wall whose ends drifted is put back where its segment is", () => {
+  const rooms = [room("A", 1, [0, 0, 200, 200])];
+  const walls = apply([], plan(rooms, []));
+  const w = walls.find(x => x.flags["weaver-of-walls"].wall.key === "0,0:200,0@");
+  w.c = [0, 0, 150, 30];
+  const p = plan(rooms, walls);
+  assert.deepEqual(p.update, [{ _id: w.id, c: [0, 0, 200, 0] }]);
+});
