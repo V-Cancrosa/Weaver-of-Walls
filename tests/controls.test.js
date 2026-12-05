@@ -10,7 +10,7 @@ test("GM gets a Weaver group with its tools on the weaver layer, after Walls", (
   const c = controls.weaver;
   assert.equal(c.layer, "weaver");
   assert.equal(c.visible, true);
-  assert.deepEqual(Object.keys(c.tools), ["rect", "polygon", "select", "undo"]);
+  assert.deepEqual(Object.keys(c.tools), ["rect", "polygon", "edit", "undo"]);
   assert.equal(c.tools.undo.button, true);
   assert.ok(c.order > 5);
   assert.equal(c.activeTool, "rect");

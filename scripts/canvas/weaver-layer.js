@@ -59,6 +59,17 @@ export function getWeaverLayerClass() {
     #ctx = null;
     #onMove = null;
     #onKey = null;
+    #frame = null;
+
+    /** Redraw the gesture at most once per animation frame (pointer moves come faster). */
+    #scheduleDraw() {
+      if (this.#frame) return;
+      const raf = globalThis.requestAnimationFrame ?? (fn => setTimeout(fn, 16));
+      this.#frame = raf(() => {
+        this.#frame = null;
+        if (this.previewGfx) this.#drawGesture();
+      });
+    }
 
     async _draw(options) {
       await super._draw?.(options);
@@ -190,14 +201,14 @@ export function getWeaverLayerClass() {
     /* ---------------- events ---------------- */
 
     _onDragLeftStart(event) {
-      if (!isGM()) return;
+      if (!isGM() || this.gesture?.tool === "polygon") return;
       const tool = activeTool();
       const raw = eventPoint(event);
       if (tool === "rect") {
         this.#ctx = snapContext();
         const p = this.#snap(raw, event);
         this.gesture = { tool: "rect", start: p, end: p };
-      } else if (tool === "select") {
+      } else if (tool === "edit") {
         const rooms = getRooms(canvas.scene);
         const sel = rooms.find(r => r.id === this.selected);
         const tol = canvas.grid.size / 4;
@@ -218,19 +229,20 @@ export function getWeaverLayerClass() {
 
     _onDragLeftMove(event) {
       const g = this.gesture;
-      if (!g) return;
+      if (!g || g.tool === "polygon") return;
       const raw = eventPoint(event);
       if (g.tool === "rect") g.end = this.#snap(raw, event);
       else if (g.tool === "move" || g.tool === "vertex") {
         g.current = raw;
         g.event = event;
       }
-      this.#drawGesture();
+      this.#scheduleDraw();
     }
 
     async _onDragLeftDrop(event) {
       const g = this.gesture;
-      if (!g) return;
+      // A click that turned into a drag while placing polygon corners must not end the polygon.
+      if (!g || g.tool === "polygon") return;
       this._onDragLeftMove(event);
       try {
         if (g.tool === "rect") {
@@ -270,14 +282,14 @@ export function getWeaverLayerClass() {
           return;
         }
         g.points.push(p);
-      } else if (tool === "select") {
+      } else if (tool === "edit") {
         this.selected = roomAt(getRooms(canvas.scene), raw, levelKey({ levels: currentLevels() }));
       }
       this.refresh();
     }
 
     _onClickLeft2(event) {
-      if (activeTool() !== "select" || !this.selected) return;
+      if (activeTool() !== "edit" || !this.selected) return;
       Hooks.callAll(`${MODULE_ID}.roomDoubleClick`, canvas.scene, this.selected);
     }
 
@@ -290,7 +302,7 @@ export function getWeaverLayerClass() {
     #pointerMove(event) {
       if (this.gesture?.tool !== "polygon") return;
       this.gesture.cursor = this.#snap(eventPoint(event), event);
-      this.#drawGesture();
+      this.#scheduleDraw();
     }
 
     async #finishPolygon() {

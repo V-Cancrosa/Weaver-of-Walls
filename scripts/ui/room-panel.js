@@ -50,7 +50,8 @@ export function renderRoomPanelHTML({ room, profiles, counts, t }) {
 /** Plain form values to a room update. */
 export function readRoomPanelForm(data) {
   const wall = Object.fromEntries(WALL_FIELDS.map(f => [f, Number(data[f])]));
-  wall.threshold = data.threshold ? String(data.threshold) : null;
+  // Without Threshold the field isn't shown: keep the room's profile as it is.
+  if ("threshold" in data) wall.threshold = data.threshold ? String(data.threshold) : null;
   return { name: String(data.name ?? "").trim(), wall };
 }
 

@@ -2,6 +2,7 @@ import { MODULE_ID, SYNC_OPTION, WALL_FIELDS } from "../core/constants.js";
 import { getRooms, setRooms } from "./room-store.js";
 import { rebuild } from "./rebuild.js";
 import { isWatchPaused } from "./watch-pause.js";
+import { enqueue } from "./queue.js";
 
 /**
  * Hand edits to Weaver's walls. Dragging an end detaches the wall (Weaver stops managing it);
@@ -21,7 +22,8 @@ export function overrideFields(changes) {
 
 /** @returns {"ignore"|"detach"|"override"} */
 export function classifyWallChange(wall, changes, options = {}) {
-  if (!flagOf(wall) || options[SYNC_OPTION]) return "ignore";
+  // Threshold's own writes (profiles, doors, damage, ajar geometry) are not hand edits.
+  if (!flagOf(wall) || options[SYNC_OPTION] || options.thresholdSync) return "ignore";
   if ("c" in changes) return "detach";
   return overrideFields(changes).length ? "override" : "ignore";
 }
@@ -42,28 +44,51 @@ async function onDeleteWall(wall, options, userId) {
   const flag = flagOf(wall);
   if (!flag || flag.detached || options[SYNC_OPTION]) return;
   const scene = wall.parent;
-  const rooms = getRooms(scene);
-  let changed = false;
-  for (const room of rooms) {
-    if (!flag.rooms.includes(room.id) || room.suppressed.includes(flag.key)) continue;
-    room.suppressed.push(flag.key);
-    changed = true;
-  }
-  if (changed) await setRooms(scene, rooms);
+  await enqueue(scene, async () => {
+    const rooms = getRooms(scene);
+    let changed = false;
+    for (const room of rooms) {
+      if (!flag.rooms.includes(room.id) || room.suppressed.includes(flag.key)) continue;
+      room.suppressed.push(flag.key);
+      changed = true;
+    }
+    if (changed) await setRooms(scene, rooms);
+  });
+}
+
+/**
+ * A wall created with Weaver's flag but not by Weaver is a copy (paste, duplicate): it is an
+ * ordinary wall now. Returns the source update that drops the flag, or null.
+ */
+export function stripCopiedFlag(data, options = {}) {
+  if (options[SYNC_OPTION] || !data?.flags?.[MODULE_ID]?.wall) return null;
+  return { [`flags.${MODULE_ID}.wall`]: null };
+}
+
+function onPreCreateWall(wall, data, options) {
+  const strip = stripCopiedFlag(data, options);
+  if (strip) wall.updateSource(strip);
 }
 
 export function registerWallWatch() {
+  Hooks.on("preCreateWall", onPreCreateWall);
   Hooks.on("updateWall", onUpdateWall);
   Hooks.on("deleteWall", onDeleteWall);
 }
 
 /** Take back a room's detached and deleted walls: Weaver manages them again and rebuilds them. */
-export async function restoreRoomWalls(scene, roomId) {
+export function restoreRoomWalls(scene, roomId) {
+  return enqueue(scene, () => restore(scene, roomId));
+}
+
+async function restore(scene, roomId) {
   const rooms = getRooms(scene);
   const room = rooms.find(r => r.id === roomId);
   if (!room) return;
   if (room.suppressed.length) {
-    room.suppressed = [];
+    // A deleted shared wall is suppressed in every room that owns it: lift it everywhere.
+    const keys = new Set(room.suppressed);
+    for (const r of rooms) r.suppressed = r.suppressed.filter(k => !keys.has(k));
     await setRooms(scene, rooms);
   }
   const updates = Array.from(scene.walls)

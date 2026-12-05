@@ -76,8 +76,9 @@ export class MockWall {
 
 /** A scene with flags and an embedded Wall collection; records the options of each write. */
 export class MockScene {
-  constructor({ id = "scene1", flags = {}, walls = [] } = {}) {
+  constructor({ id = "scene1", flags = {}, walls = [], latency = 0 } = {}) {
     this.id = id;
+    this.latency = latency;
     this.flags = structuredClone(flags);
     this.walls = new MockCollection(walls.map(w => new MockWall(w)).map(w => [w.id, w]));
     for (const w of this.walls.values()) w.parent = this;
@@ -85,12 +86,18 @@ export class MockScene {
   }
   getFlag(scope, key) { return this.flags[scope]?.[key]; }
   async setFlag(scope, key, value) { return this.update({ [`flags.${scope}.${key}`]: value }); }
+  /** Like a server round trip: writes land a little later. */
+  async #wait() {
+    if (this.latency) await new Promise(r => setTimeout(r, this.latency));
+  }
   async update(changes, options = {}) {
+    await this.#wait();
     this.calls.push({ op: "update", options });
     for (const [k, v] of Object.entries(changes)) setPath(this, k, structuredClone(v));
     return this;
   }
   async createEmbeddedDocuments(type, data, options = {}) {
+    await this.#wait();
     this.calls.push({ op: "create", type, options });
     const made = data.map(d => new MockWall(d));
     for (const w of made) w.parent = this;
@@ -98,6 +105,7 @@ export class MockScene {
     return made;
   }
   async updateEmbeddedDocuments(type, updates, options = {}) {
+    await this.#wait();
     this.calls.push({ op: "updateWalls", type, options });
     for (const { _id, ...changes } of updates) {
       const w = this.walls.get(_id);
@@ -105,9 +113,13 @@ export class MockScene {
     }
   }
   async deleteEmbeddedDocuments(type, ids, options = {}) {
+    await this.#wait();
     this.calls.push({ op: "delete", type, options });
     const gone = ids.map(id => this.walls.get(id));
-    for (const id of ids) this.walls.delete(id);
+    for (const id of ids) {
+      if (!this.walls.has(id)) throw new Error(`Wall ${id} does not exist`);
+      this.walls.delete(id);
+    }
     return gone;
   }
 }

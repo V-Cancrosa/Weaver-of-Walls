@@ -59,7 +59,10 @@ Dziennik projektu: ustalenia z rozmów, żeby nie ginęły między sesjami. Aktu
 3. Drugi na narożniku → „elka”. 4. Schowek w hali → wnęka. 5. Przesunięcie pokoju → ściany jadą, sąsiad odrasta.
 6. Ręczne przeciągnięcie końca ściany → odpięta, przebudowa jej nie rusza; usunięta ręcznie nie wraca; „Oddaj je pokojowi” przywraca.
 7. Ctrl+Z i przycisk Cofnij. 8. Z Threshold: profil w panelu pokoju trafia na jego ściany.
-9. Klawisze Esc/Delete/Ctrl+Z na V13 (rdzeń woła _onDismissKey/_onDeleteKey/_onUndoKey — sprawdzić, czy V13 też).
+9. Narzędzie „edycja” (dawniej „select”): przeciąganie pokoju i uchwytów działa (bez ramki zaznaczania).
+10. Ctrl+Z na warstwie Ściany po operacji Weavera (czy rdzeń nie cofa zapisów Weavera).
+11. Profil Threshold przetrwa drugą, niezwiązaną operację na pokojach.
+12. Klawisze Esc/Delete/Ctrl+Z na V13 (rdzeń woła _onDismissKey/_onDeleteKey/_onUndoKey — sprawdzić, czy V13 też).
 
 ## Następne kroki
 

@@ -14,7 +14,7 @@ export function addControls(controls) {
     tools: {
       rect: tool("rect", 1, "fa-solid fa-vector-square"),
       polygon: tool("polygon", 2, "fa-solid fa-draw-polygon"),
-      select: tool("select", 3, "fa-solid fa-arrow-pointer"),
+      edit: tool("edit", 3, "fa-solid fa-arrow-pointer"),
       undo: tool("undo", 4, "fa-solid fa-rotate-left", {
         button: true,
         onChange: async () => {

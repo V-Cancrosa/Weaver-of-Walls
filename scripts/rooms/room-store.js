@@ -4,6 +4,7 @@ import { translateKey } from "../geometry/segments.js";
 import { computeShapes } from "./layout.js";
 import { rebuild } from "./rebuild.js";
 import { pushUndo } from "./undo.js";
+import { enqueue } from "./queue.js";
 
 /**
  * Rooms live in the scene's flags as an array (an array update replaces it whole). Every
@@ -31,15 +32,20 @@ function cleanOutline(points) {
 }
 
 /** Run one undoable operation: `mutate` gets a copy of the rooms and returns the new list, or null to cancel. */
-async function operate(scene, mutate, rebuildOptions) {
-  const before = getRooms(scene);
-  const after = mutate(structuredClone(before));
-  if (!after) return null;
-  pushUndo(scene, before);
-  await setRooms(scene, after);
-  await rebuild(scene, rebuildOptions);
-  return after;
+function operate(scene, mutate, rebuildOptions) {
+  return enqueue(scene, async () => {
+    const before = getRooms(scene);
+    const after = mutate(structuredClone(before));
+    if (!after) return null;
+    pushUndo(scene, before);
+    await setRooms(scene, after);
+    await rebuild(scene, rebuildOptions);
+    return after;
+  });
 }
+
+/** Same outline, whatever vertex it starts from. */
+const sameOutline = (a, b) => JSON.stringify(a.map(String).sort()) === JSON.stringify(b.map(String).sort());
 
 /** Draw a new room; it wraps around the rooms already there. */
 export async function addRoom(scene, { kind, points, levels = [] }) {
@@ -84,7 +90,7 @@ export async function reshapeRoom(scene, roomId, points) {
   return operate(scene, rooms => {
     const room = rooms.find(r => r.id === roomId);
     const outline = room && cleanOutline(points);
-    if (!outline) return null;
+    if (!outline || sameOutline(outline, room.source.points)) return null;
     room.source.points = outline;
     room.order = nextOrder(rooms);
     return rooms;
@@ -96,9 +102,10 @@ export async function updateRoom(scene, roomId, { name, wall } = {}) {
   return operate(scene, rooms => {
     const room = rooms.find(r => r.id === roomId);
     if (!room) return null;
+    const before = JSON.stringify([room.name, room.wall]);
     if (name !== undefined) room.name = name;
     if (wall) room.wall = { ...room.wall, ...wall };
-    return rooms;
+    return JSON.stringify([room.name, room.wall]) === before ? null : rooms;
   });
 }
 

@@ -35,6 +35,24 @@ function desiredSegments(rooms, clipper) {
   return desired;
 }
 
+/** The two ends of a segment key. */
+function keyEnds(key) {
+  return key.split("@")[0].split(":").map(p => p.split(",").map(Number));
+}
+
+/** Length shared by two segments on the same line (0 if not collinear or only touching). */
+function collinearOverlap([a, b], [c, d]) {
+  const dx = b[0] - a[0];
+  const dy = b[1] - a[1];
+  const cross = p => dx * (p[1] - a[1]) - dy * (p[0] - a[0]);
+  if (cross(c) || cross(d)) return 0;
+  const len = Math.hypot(dx, dy);
+  if (!len) return 0;
+  const t = p => ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / len;
+  const [lo, hi] = [Math.max(0, Math.min(t(c), t(d))), Math.min(len, Math.max(t(c), t(d)))];
+  return Math.max(0, hi - lo);
+}
+
 /** The changes that turn `wall` into the desired segment, as a Foundry update (without _id). */
 function changesFor(wall, want, { moving = false } = {}) {
   const flag = managed(wall);
@@ -49,7 +67,9 @@ function changesFor(wall, want, { moving = false } = {}) {
   }
   if (!sameList(flag.rooms, want.rooms)) changes[`${FLAG}.rooms`] = want.rooms;
   const overrides = flag.overrides ?? [];
-  for (const f of WALL_FIELDS) {
+  // A wall with a Threshold barrier: Threshold owns its native fields.
+  const fields = wall.flags?.threshold?.barrier ? [] : WALL_FIELDS;
+  for (const f of fields) {
     if (!overrides.includes(f) && wall[f] !== want.settings[f]) changes[f] = want.settings[f];
   }
   const profile = want.settings.threshold ?? null;
@@ -68,14 +88,16 @@ function changesFor(wall, want, { moving = false } = {}) {
  */
 export function planWalls({ rooms, walls, clipper = globalThis.ClipperLib, withLevels, moved }) {
   const desired = desiredSegments(rooms, clipper);
-  const plan = { create: [], update: [], delete: [] };
+  const plan = { create: [], update: [], delete: [], lost: [] };
   const unmatched = [];
 
   for (const wall of walls) {
     const flag = managed(wall);
     if (!flag) continue;
     if (flag.detached) {
-      desired.delete(flag.key);
+      // A detached wall stands in for its segment only while one of its rooms still owns it.
+      const want = desired.get(flag.key);
+      if (want?.rooms.some(id => flag.rooms?.includes(id))) desired.delete(flag.key);
       continue;
     }
     const want = desired.get(flag.key);
@@ -88,16 +110,37 @@ export function planWalls({ rooms, walls, clipper = globalThis.ClipperLib, withL
     if (Object.keys(changes).length) plan.update.push({ _id: wall.id, ...changes });
   }
 
+  const leftover = [];
   for (const wall of unmatched) {
     const flag = managed(wall);
     const key = moved && flag.rooms?.includes(moved.roomId) ? translateKey(flag.key, moved.dx, moved.dy) : null;
     const want = key && desired.get(key);
     if (!want) {
-      plan.delete.push(wall.id);
+      leftover.push(wall);
       continue;
     }
     desired.delete(key);
     plan.update.push({ _id: wall.id, ...changesFor(wall, want, { moving: true }) });
+  }
+
+  // A wall whose segment was split or merged (a neighbour came or went along it) moves to the
+  // collinear piece it overlaps most, keeping its id, its hand settings and any Threshold barrier.
+  const precious = wall => Boolean(managed(wall).overrides?.length || wall.flags?.threshold?.barrier);
+  leftover.sort((x, y) => precious(y) - precious(x));
+  for (const wall of leftover) {
+    const own = keyEnds(managed(wall).key);
+    let best = null;
+    for (const want of desired.values()) {
+      const overlap = collinearOverlap(own, [want.c.slice(0, 2), want.c.slice(2)]);
+      if (overlap > (best?.overlap ?? 0)) best = { want, overlap };
+    }
+    if (!best) {
+      plan.delete.push(wall.id);
+      if (precious(wall)) plan.lost.push(wall.id);
+      continue;
+    }
+    desired.delete(best.want.key);
+    plan.update.push({ _id: wall.id, ...changesFor(wall, best.want, { moving: true }) });
   }
 
   for (const want of desired.values()) {

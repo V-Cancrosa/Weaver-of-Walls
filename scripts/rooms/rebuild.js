@@ -22,6 +22,7 @@ export async function rebuild(scene, { moved } = {}) {
   if (plan.update.length) await scene.updateEmbeddedDocuments("Wall", plan.update, options);
   const created = plan.create.length ? await scene.createEmbeddedDocuments("Wall", plan.create, options) : [];
   await applyProfiles(scene, plan, created);
+  if (plan.lost.length) ui.notifications.warn(game.i18n.format("WOW.Room.OverrideLost", { n: plan.lost.length }));
   return { created, plan };
 }
 

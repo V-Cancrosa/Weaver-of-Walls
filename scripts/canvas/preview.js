@@ -1,6 +1,6 @@
 import { rectPoints } from "../geometry/shapes.js";
 import { buildSegments } from "../geometry/segments.js";
-import { computeShapes, levelKey } from "../rooms/layout.js";
+import { bbox, boxesTouch, computeShapes, levelKey } from "../rooms/layout.js";
 
 /** Pure helpers behind the canvas tools: what a drawn room would become, and hit tests. */
 
@@ -14,7 +14,9 @@ const CANDIDATE = "__candidate__";
  */
 export function previewModel(rooms, { points, levels }, clipper = globalThis.ClipperLib) {
   const key = levelKey({ levels });
-  const group = rooms.filter(r => levelKey(r) === key);
+  // Only rooms touching the candidate's box can change it or share a wall with it.
+  const box = bbox(points);
+  const group = rooms.filter(r => levelKey(r) === key && boxesTouch(bbox(r.source.points), box));
   const order = Math.max(0, ...group.map(r => r.order)) + 1;
   const all = [...group, { id: CANDIDATE, order, levels, source: { kind: "polygon", points } }];
   const shapes = computeShapes(all, clipper);

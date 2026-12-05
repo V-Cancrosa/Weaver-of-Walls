@@ -1,6 +1,7 @@
 import { UNDO_LIMIT } from "../core/constants.js";
 import { setRooms } from "./room-store.js";
 import { rebuild } from "./rebuild.js";
+import { enqueue } from "./queue.js";
 
 /** Per-scene stacks of earlier room lists, kept in this GM client's memory. */
 const stacks = new Map();
@@ -18,10 +19,12 @@ export function clearUndo(scene) {
 }
 
 /** Put the rooms back as they were before the last operation. False when there is nothing to undo. */
-export async function undo(scene) {
-  const rooms = stacks.get(scene.id)?.pop();
-  if (!rooms) return false;
-  await setRooms(scene, rooms);
-  await rebuild(scene);
-  return true;
+export function undo(scene) {
+  return enqueue(scene, async () => {
+    const rooms = stacks.get(scene.id)?.pop();
+    if (!rooms) return false;
+    await setRooms(scene, rooms);
+    await rebuild(scene);
+    return true;
+  });
 }

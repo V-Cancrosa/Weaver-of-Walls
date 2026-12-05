@@ -17,6 +17,21 @@ function toLine(p, [a, b]) {
   return { dist: Math.hypot(p[0] - foot[0], p[1] - foot[1]), foot, line: [a, b] };
 }
 
+const gcd = (x, y) => (y ? gcd(y, x % y) : Math.abs(x));
+
+/**
+ * The whole-pixel point on the line a–b nearest to p. Rounding the foot of a perpendicular would
+ * step off a diagonal line and leave a near-duplicate wall instead of a shared one.
+ */
+function latticeOnLine(a, b, p) {
+  const [ax, ay] = round(a);
+  const [bx, by] = round(b);
+  const g = gcd(bx - ax, by - ay) || 1;
+  const d = [(bx - ax) / g, (by - ay) / g];
+  const k = Math.round(((p[0] - ax) * d[0] + (p[1] - ay) * d[1]) / (d[0] * d[0] + d[1] * d[1]));
+  return [ax + k * d[0], ay + k * d[1]];
+}
+
 function intersect([a, b], [c, d]) {
   const r = [b[0] - a[0], b[1] - a[1]];
   const s = [d[0] - c[0], d[1] - c[1]];
@@ -59,7 +74,7 @@ export function snapPoint(point, { gridSnap, lines = [], vertices = [], toleranc
     const { line: [a, b], foot } = near[0];
     if (a[0] === b[0]) return { point: round([a[0], grid ? grid[1] : point[1]]), snappedTo: "line" };
     if (a[1] === b[1]) return { point: round([grid ? grid[0] : point[0], a[1]]), snappedTo: "line" };
-    return { point: round(foot), snappedTo: "line" };
+    return { point: latticeOnLine(a, b, foot), snappedTo: "line" };
   }
   if (grid) return { point: round(grid), snappedTo: "grid" };
   return { point: round(point), snappedTo: "none" };
