@@ -11,6 +11,11 @@ export function addControls(controls) {
     layer: "weaver",
     visible: Boolean(game.user.isGM),
     activeTool: "rect",
+    // V13+ scene controls do not switch the canvas layer themselves: every core group
+    // activates its own layer here. Without this the previous layer keeps the pointer.
+    onChange: (event, active) => {
+      if (active) canvas.weaver?.activate();
+    },
     tools: {
       rect: tool("rect", 1, "fa-solid fa-vector-square"),
       polygon: tool("polygon", 2, "fa-solid fa-draw-polygon"),

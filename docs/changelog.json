@@ -1,5 +1,21 @@
 [
   {
+    "version": "0.2.1",
+    "date": "2026-12-06",
+    "pl": {
+      "gm": [
+        "Poprawka: wybranie grupy Weaver of Walls włącza teraz jej warstwę kanwy, więc prostokąt, wielokąt i edycja faktycznie rysują (wcześniej przeciąganie przejmowała poprzednia warstwa)."
+      ],
+      "players": []
+    },
+    "en": {
+      "gm": [
+        "Fix: choosing the Weaver of Walls group now activates its canvas layer, so rectangle, polygon and edit actually draw (before, the previous layer kept the pointer)."
+      ],
+      "players": []
+    }
+  },
+  {
     "version": "0.2.0",
     "date": "2026-12-05",
     "pl": {

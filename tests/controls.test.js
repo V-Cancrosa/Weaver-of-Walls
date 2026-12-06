@@ -22,3 +22,16 @@ test("players do not see the group", () => {
   addControls(controls);
   assert.equal(controls.weaver.visible, false);
 });
+
+test("activating the group activates the weaver canvas layer (V13+ does not do it for us)", () => {
+  installFoundryMock({ isGM: true });
+  let activated = 0;
+  globalThis.canvas = { weaver: { activate: () => activated++ } };
+  const controls = {};
+  addControls(controls);
+  assert.equal(typeof controls.weaver.onChange, "function");
+  controls.weaver.onChange({}, true);
+  assert.equal(activated, 1);
+  controls.weaver.onChange({}, false);
+  assert.equal(activated, 1);
+});
