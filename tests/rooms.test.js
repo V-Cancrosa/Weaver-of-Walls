@@ -80,3 +80,12 @@ test("a self-intersecting outline is refused and the scene is unchanged", async 
   assert.equal(scene.calls.length, calls);
   assert.equal(await undo(scene), false, "nothing to undo");
 });
+
+test("moving one corner of a rectangle on its own turns the room into a polygon", async () => {
+  const r = await addRoom(scene, rect(0, 0, 200, 200));
+  await reshapeRoom(scene, r.id, [[0, 0], [300, -100], [200, 200], [0, 200]], { kind: "polygon" });
+  const room = getRooms(scene)[0];
+  assert.equal(room.source.kind, "polygon");
+  assert.ok(room.source.points.some(([x, y]) => x === 300 && y === -100));
+  assert.equal(scene.walls.size, 4);
+});
