@@ -66,6 +66,13 @@ Dziennik projektu: ustalenia z rozmów, żeby nie ginęły między sesjami. Aktu
 11. Profil Threshold przetrwa drugą, niezwiązaną operację na pokojach.
 12. Klawisze Esc/Delete/Ctrl+Z na V13 (rdzeń woła _onDismissKey/_onDeleteKey/_onUndoKey — sprawdzić, czy V13 też).
 
+## Ustalenia 0.3 (2026-12-07)
+
+- Ciąg ścian (otwarta łamana: mur / płot / niski murek) wchodzi do 0.3.
+- Przejście ma szerokość „cała ściana” (boksy, wiaty).
+- Cięcie zwykłych ścian spoza Weavera: na koniec 0.3 (autor przerysuje stodołę w Weaverze, jeśli się sprawdzi).
+- Projekt: `docs/superpowers/specs/2026-12-07-openings-chains-0.3.md` (do akceptacji).
+
 ## Mapa wzorcowa: stodoła (od autora, 2026-12-07)
 
 Mapa testowa autora do sprawdzania kolejnych wersji: prostokątna drewniana stodoła z poddaszem (pas u góry, drabina w lewym górnym rogu, dziury w podłodze poddasza), rzędem 4 boksów przy prawej ścianie (niskie przegrody, otwarte do środka), 3–4 słupami i belką w środku, nieregularną dziurą w dachu (plama światła), dwuskrzydłową bramą na dole (jedno skrzydło otwarte, drugie leży), wyłamanymi deskami w lewej i prawej ścianie. Na zewnątrz: ruiny kamiennych murków (otwarte linie w kształcie L), okrągła ruina wieży, płot na dole, koryto, drzewo.
