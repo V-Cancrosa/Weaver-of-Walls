@@ -86,12 +86,13 @@ export async function moveRoom(scene, roomId, dx, dy) {
 }
 
 /** Give a room a new outline; it becomes the newest and yields to the others. */
-export async function reshapeRoom(scene, roomId, points) {
+export async function reshapeRoom(scene, roomId, points, { kind } = {}) {
   return operate(scene, rooms => {
     const room = rooms.find(r => r.id === roomId);
     const outline = room && cleanOutline(points);
     if (!outline || sameOutline(outline, room.source.points)) return null;
     room.source.points = outline;
+    if (kind) room.source.kind = kind;
     room.order = nextOrder(rooms);
     return rooms;
   });

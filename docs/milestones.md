@@ -53,6 +53,7 @@ Dziennik projektu: ustalenia z rozmów, żeby nie ginęły między sesjami. Aktu
 | 0.1.0 | 2026-12-03 | Szkielet: manifest, okno powitalne/przewodnik PL/EN, wykrywanie Threshold, testy, CI z wydaniem, baner i ikona. |
 | 0.2.0 | 2026-12-05 | Pokoje: prostokąt, wielokąt, przyciąganie, owijanie, wnęki, ściany wspólne, edycja, odpinanie/tłumienie ścian, cofanie, panel pokoju, profil Threshold. Plan: `docs/superpowers/plans/2026-12-05-rooms-0.2.md`. |
 | 0.2.1 | 2026-12-06 | Poprawka: grupa narzędzi nie aktywowała warstwy kanwy (V13+ wymaga `onChange` w kontrolce, który woła `canvas.weaver.activate()`). Objaw: narzędzia widoczne, nic się nie rysuje. |
+| 0.2.2 | 2026-12-07 | Poprawka: chwyt narożnika liczony od `event.interactionData.origin` (Foundry startuje przeciąganie dopiero po ~10 px ekranu, więc wskaźnik był już poza uchwytem → przesuwał się cały pokój); promień uchwytu min. 12 px ekranu. Nowe: Alt na narożniku prostokąta = tylko ten narożnik (pokój → wielokąt). |
 
 ## Lista kontrolna 0.2 (do sprawdzenia w Foundry przez autora — w środowisku Claude nie ma Foundry)
 

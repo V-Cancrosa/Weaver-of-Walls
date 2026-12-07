@@ -1,5 +1,23 @@
 [
   {
+    "version": "0.2.2",
+    "date": "2026-12-07",
+    "pl": {
+      "gm": [
+        "Poprawka: chwycenie narożnika zaznaczonego pokoju zmienia jego kształt, zamiast przesuwać cały pokój (także przy oddaleniu). Przesuwanie i prostokąt zaczynają się dokładnie tam, gdzie wciśnięto przycisk.",
+        "Narożnik prostokąta ciągnięty z Alt przesuwa tylko ten jeden narożnik (pokój staje się wielokątem). Bez Alt prostokąt zostaje prostokątem."
+      ],
+      "players": []
+    },
+    "en": {
+      "gm": [
+        "Fix: grabbing a corner of the selected room reshapes it instead of moving the whole room (also when zoomed out). Moving and rectangles start exactly where the button went down.",
+        "Dragging a rectangle's corner with Alt moves just that corner (the room becomes a polygon). Without Alt a rectangle stays a rectangle."
+      ],
+      "players": []
+    }
+  },
+  {
     "version": "0.2.1",
     "date": "2026-12-06",
     "pl": {

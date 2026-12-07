@@ -44,6 +44,18 @@ const eventPoint = event => {
   return [p.x, p.y];
 };
 
+/**
+ * Where the button went down. Foundry recognises a drag only after ~10 screen px of travel,
+ * so the pointer at drag start is already off the corner (or room) the GM pressed on.
+ */
+const dragOrigin = event => {
+  const o = event.interactionData?.origin;
+  return o && Number.isFinite(o.x) ? [o.x, o.y] : eventPoint(event);
+};
+
+/** Grab radius for corner handles: a quarter cell, but never under 12 screen px. */
+const handleTolerance = () => Math.max(canvas.grid.size / 4, 12 / (canvas.stage.scale.x || 1));
+
 export function getWeaverLayerClass() {
   if (LayerClass) return LayerClass;
   const { InteractionLayer } = foundry.canvas.layers;
@@ -194,7 +206,7 @@ export function getWeaverLayerClass() {
     #reshaped() {
       const g = this.gesture;
       const to = this.#snap(g.current, g.event);
-      if (g.room.source.kind === "rect") return dragRectCorner(g.room.source.points, g.index, to);
+      if (g.room.source.kind === "rect" && !g.free) return dragRectCorner(g.room.source.points, g.index, to);
       return g.room.source.points.map((p, i) => (i === g.index ? to : p));
     }
 
@@ -203,7 +215,7 @@ export function getWeaverLayerClass() {
     _onDragLeftStart(event) {
       if (!isGM() || this.gesture?.tool === "polygon") return;
       const tool = activeTool();
-      const raw = eventPoint(event);
+      const raw = dragOrigin(event);
       if (tool === "rect") {
         this.#ctx = snapContext();
         const p = this.#snap(raw, event);
@@ -211,18 +223,25 @@ export function getWeaverLayerClass() {
       } else if (tool === "edit") {
         const rooms = getRooms(canvas.scene);
         const sel = rooms.find(r => r.id === this.selected);
-        const tol = canvas.grid.size / 4;
-        const index = sel ? sel.source.points.findIndex(([x, y]) => Math.hypot(x - raw[0], y - raw[1]) <= tol) : -1;
+        const tol = handleTolerance();
+        let index = -1;
+        let best = Infinity;
+        for (const [i, [x, y]] of (sel?.source.points ?? []).entries()) {
+          const d = Math.hypot(x - raw[0], y - raw[1]);
+          if (d <= tol && d < best) [index, best] = [i, d];
+        }
         if (sel && index >= 0) {
           this.#ctx = snapContext(sel.id);
-          this.gesture = { tool: "vertex", room: sel, roomId: sel.id, index, current: raw, event };
+          // A rectangle's corner keeps it a rectangle; with Alt only that corner moves.
+          const free = Boolean(event.altKey ?? event.nativeEvent?.altKey);
+          this.gesture = { tool: "vertex", room: sel, roomId: sel.id, index, free, current: eventPoint(event), event };
           return;
         }
         const id = roomAt(rooms, raw, levelKey({ levels: currentLevels() }));
         if (!id) return;
         this.selected = id;
         this.#ctx = snapContext(id);
-        this.gesture = { tool: "move", room: rooms.find(r => r.id === id), roomId: id, origin: raw, current: raw, event };
+        this.gesture = { tool: "move", room: rooms.find(r => r.id === id), roomId: id, origin: raw, current: eventPoint(event), event };
       }
       this.refresh();
     }
@@ -252,7 +271,8 @@ export function getWeaverLayerClass() {
           const [dx, dy] = this.#moveDelta();
           if (dx || dy) await moveRoom(canvas.scene, g.roomId, dx, dy);
         } else if (g.tool === "vertex") {
-          await reshapeRoom(canvas.scene, g.roomId, this.#reshaped());
+          const kind = g.room.source.kind === "rect" && g.free ? "polygon" : undefined;
+          await reshapeRoom(canvas.scene, g.roomId, this.#reshaped(), { kind });
         }
       } catch (err) {
         console.error(`${LOG_PREFIX} Room operation failed.`, err);
