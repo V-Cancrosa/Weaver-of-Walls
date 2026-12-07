@@ -66,6 +66,21 @@ Dziennik projektu: ustalenia z rozmów, żeby nie ginęły między sesjami. Aktu
 11. Profil Threshold przetrwa drugą, niezwiązaną operację na pokojach.
 12. Klawisze Esc/Delete/Ctrl+Z na V13 (rdzeń woła _onDismissKey/_onDeleteKey/_onUndoKey — sprawdzić, czy V13 też).
 
+## Mapa wzorcowa: stodoła (od autora, 2026-12-07)
+
+Mapa testowa autora do sprawdzania kolejnych wersji: prostokątna drewniana stodoła z poddaszem (pas u góry, drabina w lewym górnym rogu, dziury w podłodze poddasza), rzędem 4 boksów przy prawej ścianie (niskie przegrody, otwarte do środka), 3–4 słupami i belką w środku, nieregularną dziurą w dachu (plama światła), dwuskrzydłową bramą na dole (jedno skrzydło otwarte, drugie leży), wyłamanymi deskami w lewej i prawej ścianie. Na zewnątrz: ruiny kamiennych murków (otwarte linie w kształcie L), okrągła ruina wieży, płot na dole, koryto, drzewo.
+
+| Element | Jak w Weaver | Wersja |
+|---|---|---|
+| obrys stodoły, słupy (mały pokój w środku = wnęka) | pokoje | 0.2 ✔ |
+| boksy: przegrody blokują ruch, nie wzrok; otwarte do środka | pokoje z ustawieniami ścian + usunięta ściana (dziś) / przejście „cała ściana” | 0.2 ✔ / 0.3 |
+| brama, wyłamane drzwi, dziury w deskach | otwory: drzwi / przejście o szerokości | 0.3 |
+| murki, płot (linie, nie pokoje) | **brak w planie** → narzędzie „ciąg ścian” (otwarta łamana, z presetem: mur / płot / niski murek) | do ustalenia |
+| okrągła ruina | kształt okrąg + otwory | 0.6 |
+| poddasze nad częścią stodoły, dziury w podłodze | poziomy: galeria nad halą | 0.4 |
+| drabina | przejście (trwa kilka sekund) | 0.5 |
+| dziura w dachu ze światłem | światła automatyczne | później |
+
 ## Następne kroki
 
 1. Silnik kształtów: **wbudowany ClipperLib Foundry** (decyzja 2026-12-05). Projekt: `docs/superpowers/specs/2026-12-05-weaver-of-walls-design.md` (zaakceptowany 2026-12-05).
