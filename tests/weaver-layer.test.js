@@ -64,3 +64,76 @@ test("Alt on a rectangle's corner frees that one corner", async () => {
   layer._onDragLeftStart({ getLocalPosition: () => ({ x: 200, y: 0 }), interactionData: { origin: { x: 200, y: 0 } } });
   assert.equal(layer.gesture.free, false);
 });
+
+/* ---------------- 0.3: chains and openings ---------------- */
+
+async function toolLayer(toolName) {
+  const { MockScene } = await import("./foundry-mock.js");
+  installFoundryMock({ isGM: true });
+  globalThis.ClipperLib = loadClipper();
+  globalThis.foundry.canvas = { layers: { InteractionLayer: class {} } };
+  globalThis.ui.controls = { tool: { name: toolName } };
+  globalThis.Hooks.callAll = (...args) => (globalThis.__hookCalls ??= []).push(args);
+  const scene = new MockScene();
+  scene.grid = { size: 100, distance: 5 };
+  globalThis.canvas = { scene, grid: { size: 100, isGridless: true }, stage: { scale: { x: 1 } } };
+  const { getWeaverLayerClass } = await import("../scripts/canvas/weaver-layer.js");
+  const layer = new (getWeaverLayerClass())();
+  return { layer, scene, setTool: name => (globalThis.ui.controls.tool.name = name) };
+}
+const at = (x, y) => ({ getLocalPosition: () => ({ x, y }), interactionData: { origin: { x, y } } });
+const flag = w => w.flags["weaver-of-walls"].wall;
+
+test("chain tool: click points, right-click finishes an open line of walls", async () => {
+  const { layer, scene } = await toolLayer("chain");
+  await layer._onClickLeft(at(0, 0));
+  await layer._onClickLeft(at(300, 0));
+  await layer._onClickLeft(at(300, 200));
+  // a drag in between does not end it
+  layer._onDragLeftStart(at(300, 200));
+  assert.equal(layer.gesture.tool, "chain");
+  layer._onClickRight(at(300, 200));
+  await new Promise(r => setTimeout(r, 0));
+  const { getRooms } = await import("../scripts/rooms/room-store.js");
+  await new Promise(r => setTimeout(r, 10));
+  assert.equal(getRooms(scene)[0].source.kind, "chain");
+  assert.equal(scene.walls.size, 2);
+});
+
+test("opening tool: a click on a wall puts the palette's door there; Delete removes it", async () => {
+  const { layer, scene } = await toolLayer("opening");
+  const { addRoom, getRooms } = await import("../scripts/rooms/room-store.js");
+  const { rectPoints } = await import("../scripts/geometry/shapes.js");
+  await addRoom(scene, { kind: "rect", points: rectPoints(0, 0, 400, 200), levels: [] });
+  await layer._onClickLeft(at(205, 4));
+  const op = getRooms(scene)[0].openings[0];
+  assert.equal(op.kind, "door");
+  assert.deepEqual(op.at, [205, 0]);
+  assert.equal(layer.selectedOpening, op.id);
+  assert.equal([...scene.walls.values()].filter(w => flag(w).opening).length, 1);
+  assert.equal(layer._onDeleteKey({}), true);
+  await new Promise(r => setTimeout(r, 10));
+  assert.equal(getRooms(scene)[0].openings.length, 0);
+});
+
+test("opening tool: dragging an opening slides it to where it is dropped on its room's walls", async () => {
+  const { layer, scene } = await toolLayer("opening");
+  const { addOpening, addRoom, getRooms } = await import("../scripts/rooms/room-store.js");
+  const { rectPoints } = await import("../scripts/geometry/shapes.js");
+  const r = await addRoom(scene, { kind: "rect", points: rectPoints(0, 0, 400, 200), levels: [] });
+  await addOpening(scene, r.id, { kind: "door", width: 1, at: [200, 0] });
+  const doorId = [...scene.walls.values()].find(w => flag(w).opening).id;
+  layer._onDragLeftStart(at(200, 0));
+  assert.equal(layer.gesture.tool, "slide");
+  await layer._onDragLeftDrop(at(300, 230));
+  assert.deepEqual(getRooms(scene)[0].openings[0].at, [300, 200]);
+  assert.equal(scene.walls.get(doorId).c[1], 200, "same wall, now on the bottom side");
+});
+
+test("edit tool picks a chain by its line", async () => {
+  const { layer, scene } = await toolLayer("edit");
+  const { addChain } = await import("../scripts/rooms/room-store.js");
+  const f = await addChain(scene, { points: [[0, 0], [300, 0]] });
+  await layer._onClickLeft(at(150, 5));
+  assert.equal(layer.selected, f.id);
+});

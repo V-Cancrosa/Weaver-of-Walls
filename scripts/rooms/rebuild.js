@@ -2,6 +2,10 @@ import { MODULE_ID, SYNC_OPTION } from "../core/constants.js";
 import { planWalls } from "./wall-plan.js";
 import { thresholdAPI } from "../core/threshold-bridge.js";
 import { pauseWatch } from "./watch-pause.js";
+import { getOpeningProfiles } from "../core/settings.js";
+
+/** Openings that fit nowhere, per scene, so the GM is warned once when one gets lost. */
+const lostByScene = new WeakMap();
 
 /** Does this Foundry have scene levels (V14+)? */
 export const hasLevels = () => (globalThis.game?.release?.generation ?? 0) >= 14;
@@ -16,13 +20,18 @@ export const hasLevels = () => (globalThis.game?.release?.generation ?? 0) >= 14
 export async function rebuild(scene, { moved } = {}) {
   const rooms = scene.getFlag(MODULE_ID, "rooms") ?? [];
   const walls = Array.from(scene.walls, w => ({ ...w.toObject(), id: w.id }));
-  const plan = planWalls({ rooms, walls, withLevels: hasLevels(), moved });
+  const gridSize = scene.grid?.size ?? globalThis.canvas?.grid?.size ?? 100;
+  const plan = planWalls({ rooms, walls, withLevels: hasLevels(), moved, gridSize, openingProfiles: getOpeningProfiles() });
   const options = { [SYNC_OPTION]: true };
   if (plan.delete.length) await scene.deleteEmbeddedDocuments("Wall", plan.delete, options);
   if (plan.update.length) await scene.updateEmbeddedDocuments("Wall", plan.update, options);
   const created = plan.create.length ? await scene.createEmbeddedDocuments("Wall", plan.create, options) : [];
   await applyProfiles(scene, plan, created);
   if (plan.lost.length) ui.notifications.warn(game.i18n.format("WOW.Room.OverrideLost", { n: plan.lost.length }));
+  const wasLost = lostByScene.get(scene) ?? new Set();
+  const fresh = plan.lostOpenings.filter(id => !wasLost.has(id));
+  lostByScene.set(scene, new Set(plan.lostOpenings));
+  if (fresh.length) ui.notifications.warn(game.i18n.format("WOW.Opening.Lost", { n: fresh.length }));
   return { created, plan };
 }
 

@@ -54,6 +54,7 @@ Dziennik projektu: ustalenia z rozmów, żeby nie ginęły między sesjami. Aktu
 | 0.2.0 | 2026-12-05 | Pokoje: prostokąt, wielokąt, przyciąganie, owijanie, wnęki, ściany wspólne, edycja, odpinanie/tłumienie ścian, cofanie, panel pokoju, profil Threshold. Plan: `docs/superpowers/plans/2026-12-05-rooms-0.2.md`. |
 | 0.2.1 | 2026-12-06 | Poprawka: grupa narzędzi nie aktywowała warstwy kanwy (V13+ wymaga `onChange` w kontrolce, który woła `canvas.weaver.activate()`). Objaw: narzędzia widoczne, nic się nie rysuje. |
 | 0.2.2 | 2026-12-07 | Poprawka: chwyt narożnika liczony od `event.interactionData.origin` (Foundry startuje przeciąganie dopiero po ~10 px ekranu, więc wskaźnik był już poza uchwytem → przesuwał się cały pokój); promień uchwytu min. 12 px ekranu. Nowe: Alt na narożniku prostokąta = tylko ten narożnik (pokój → wielokąt). |
+| 0.3.0 | 2026-12-08 | Otwory (drzwi/okno/kraty/przejście, szerokość w kratkach lub cała ściana, dwuskrzydłowe, profile Threshold per rodzaj), ciągi ścian (mur/płot/niski murek), paleta narzędzi, panel otworu. Stan drzwi nie jest już nadpisaniem (M4). |
 
 ## Lista kontrolna 0.2 (do sprawdzenia w Foundry przez autora — w środowisku Claude nie ma Foundry)
 
@@ -65,6 +66,15 @@ Dziennik projektu: ustalenia z rozmów, żeby nie ginęły między sesjami. Aktu
 10. Ctrl+Z na warstwie Ściany po operacji Weavera (czy rdzeń nie cofa zapisów Weavera).
 11. Profil Threshold przetrwa drugą, niezwiązaną operację na pokojach.
 12. Klawisze Esc/Delete/Ctrl+Z na V13 (rdzeń woła _onDismissKey/_onDeleteKey/_onUndoKey — sprawdzić, czy V13 też).
+
+## Ustalenia 0.3 (2026-12-07)
+
+- Ciąg ścian (otwarta łamana: mur / płot / niski murek) wchodzi do 0.3.
+- Przejście ma szerokość „cała ściana” (boksy, wiaty).
+- Cięcie zwykłych ścian spoza Weavera: na koniec 0.3 (autor przerysuje stodołę w Weaverze, jeśli się sprawdzi).
+- Projekt: `docs/superpowers/specs/2026-12-07-openings-chains-0.3.md` (zaakceptowany 2026-12-08).
+- Otwory i ciągi żyją w tablicy pokoi (ciąg = `source.kind: "chain"`, otwór = `room.openings[]` z punktem `at`), więc cofanie, przesuwanie i kolejka działają bez zmian. Mapa rodzaj otworu → profil Threshold: ustawienie świata `openingProfiles`.
+- Threshold: Weaver używa tylko publicznego `api.apply` i `api.profiles.list()` — bez zmian po stronie Threshold.
 
 ## Mapa wzorcowa: stodoła (od autora, 2026-12-07)
 
@@ -81,7 +91,18 @@ Mapa testowa autora do sprawdzania kolejnych wersji: prostokątna drewniana stod
 | drabina | przejście (trwa kilka sekund) | 0.5 |
 | dziura w dachu ze światłem | światła automatyczne | później |
 
+## Lista kontrolna 0.3 (do sprawdzenia w Foundry przez autora)
+
+1. Narzędzie Otwór otwiera paletę; zmiana narzędzia ją zamyka.
+2. Najechanie na ścianę pokazuje podgląd otworu (czerwony, gdy się nie mieści); klik wstawia drzwi; drzwi się otwierają i zamykają.
+3. Szerokość 2 + dwuskrzydłowe = dwa skrzydła; „cała ściana” z przejściem otwiera bok boksu.
+4. Przeciągnięcie otworu przesuwa go po ścianach pokoju; Delete usuwa; dwuklik otwiera ustawienia.
+5. Przesunięcie pokoju zabiera drzwi (ten sam profil Threshold, ta sama ściana).
+6. Z Threshold: drzwi dostają profil z palety; zmiana profilu w palecie działa dla nowych otworów.
+7. Ciąg ścian: płot (ruch blokuje, wzrok przechodzi), furtka w płocie, płot po ścianie pokoju nie dubluje ściany.
+8. Wybierz pokój: klik w linię ciągu zaznacza go, punkty da się przeciągać.
+
 ## Następne kroki
 
 1. Silnik kształtów: **wbudowany ClipperLib Foundry** (decyzja 2026-12-05). Projekt: `docs/superpowers/specs/2026-12-05-weaver-of-walls-design.md` (zaakceptowany 2026-12-05).
-2. ~~0.2 pokoje~~ (wydane, czeka na sprawdzenie w Foundry) · 0.3 otwory · 0.4 poziomy · 0.5 przejścia (schody/windy, przejście trwa) · 0.6 kształty.
+2. ~~0.2 pokoje~~ · ~~0.3 otwory i ciągi~~ (czeka na sprawdzenie w Foundry; zostało: cięcie zwykłych ścian → 0.3.x) · 0.4 poziomy · 0.5 przejścia (schody/windy, przejście trwa) · 0.6 kształty.

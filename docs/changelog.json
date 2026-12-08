@@ -1,5 +1,27 @@
 [
   {
+    "version": "0.3.0",
+    "date": "2026-12-08",
+    "pl": {
+      "gm": [
+        "Otwory: drzwi (także dwuskrzydłowe), okna, kraty i przejścia o szerokości w kratkach albo na całą ścianę. Klik w ścianę wstawia, przeciągnięcie przesuwa, dwuklik otwiera ustawienia.",
+        "Otwory jadą razem z pokojem i szukają miejsca, gdy pokój zmieni kształt. Stan drzwi (otwarte, zamknięte, na klucz) nie jest już traktowany jak ręczna zmiana.",
+        "Z Threshold: każdy rodzaj otworu dostaje swój profil przeszkody (wybór w palecie, na start dobierany po nazwach profili).",
+        "Ciągi ścian: otwarte linie ścian w odmianach mur, płot i niski murek, z otworami (np. furtka). Płot po ścianie pokoju nie robi drugiej ściany."
+      ],
+      "players": []
+    },
+    "en": {
+      "gm": [
+        "Openings: doors (also double leaf), windows, bars and passages, a set number of cells wide or the whole wall. Click a wall to insert, drag to move, double-click for settings.",
+        "Openings travel with their room and find a new place when the room changes shape. A door's state (open, closed, locked) no longer counts as a hand edit.",
+        "With Threshold: each kind of opening gets its own barrier profile (chosen in the palette, guessed from profile names at first).",
+        "Wall chains: open lines of walls as a wall, a fence or a low wall, with openings (such as a gate). A fence along a room's wall doesn't make a second wall."
+      ],
+      "players": []
+    }
+  },
+  {
     "version": "0.2.2",
     "date": "2026-12-07",
     "pl": {

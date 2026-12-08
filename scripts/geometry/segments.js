@@ -27,28 +27,31 @@ function* edgesOf(piece) {
 
 /**
  * @param {Map<string, {outer, holes}[]>} shapes  room id → pieces (one level group)
+ * @param {Map<string, number[][][]>} [paths]     chain id → open polylines (one level group)
  * @returns {{a: number[], b: number[], owners: string[]}[]}
  */
-export function buildSegments(shapes) {
+export function buildSegments(shapes, paths = new Map()) {
   const lines = new Map();
+  const addEdge = (p, q, roomId) => {
+    let dx = q[0] - p[0];
+    let dy = q[1] - p[1];
+    if (!dx && !dy) return;
+    const g = gcd(dx, dy);
+    dx /= g;
+    dy /= g;
+    if (dx < 0 || (dx === 0 && dy < 0)) [dx, dy] = [-dx, -dy];
+    const c = dy * p[0] - dx * p[1];
+    const id = `${dx},${dy},${c}`;
+    if (!lines.has(id)) lines.set(id, { d: [dx, dy], base: p, spans: [] });
+    const t = pt => pt[0] * dx + pt[1] * dy;
+    const [t1, t2] = [t(p), t(q)].sort((u, v) => u - v);
+    lines.get(id).spans.push({ t1, t2, roomId });
+  };
   for (const [roomId, pieces] of shapes) {
-    for (const piece of pieces) {
-      for (const [p, q] of edgesOf(piece)) {
-        let dx = q[0] - p[0];
-        let dy = q[1] - p[1];
-        if (!dx && !dy) continue;
-        const g = gcd(dx, dy);
-        dx /= g;
-        dy /= g;
-        if (dx < 0 || (dx === 0 && dy < 0)) [dx, dy] = [-dx, -dy];
-        const c = dy * p[0] - dx * p[1];
-        const id = `${dx},${dy},${c}`;
-        if (!lines.has(id)) lines.set(id, { d: [dx, dy], base: p, spans: [] });
-        const t = pt => pt[0] * dx + pt[1] * dy;
-        const [t1, t2] = [t(p), t(q)].sort((u, v) => u - v);
-        lines.get(id).spans.push({ t1, t2, roomId });
-      }
-    }
+    for (const piece of pieces) for (const [p, q] of edgesOf(piece)) addEdge(p, q, roomId);
+  }
+  for (const [chainId, polylines] of paths) {
+    for (const line of polylines) for (let i = 0; i < line.length - 1; i++) addEdge(line[i], line[i + 1], chainId);
   }
 
   const segments = [];

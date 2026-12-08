@@ -1,7 +1,7 @@
 <!-- Weaver of Walls guide (en). Keep the chapters (data-guide-section, data-audience) the same as in guide.pl.html. -->
 <section data-guide-section="about" data-audience="gm"><h2 id="wow-guide-about">What Weaver of Walls is</h2>
 <p>Weaver of Walls is for putting up the walls of your maps fast and clean: draw rooms, cut doors, windows and bars into walls, and stack floors on Foundry V14's native scene levels.</p>
-<p>Version <b>0.2</b>: drawing rooms. The plan for the next versions is below.</p></section>
+<p>Version <b>0.3</b>: rooms, wall chains (walls, fences) and openings (doors, windows, bars, passages). The plan for the next versions is below.</p></section>
 <section data-guide-section="rooms" data-audience="gm"><h2 id="wow-guide-rooms">Rooms</h2><figure class="wow-fig"><svg viewBox="0 0 560 190" role="img" aria-label="A new room wraps around a corner; a closet inside a hall makes a cavity">
 <rect x="30" y="30" width="110" height="90" class="s-panel"/>
 <rect x="95" y="80" width="110" height="90" fill="none" class="s-accent-line" stroke-dasharray="6 5"/>
@@ -27,14 +27,23 @@
 </ul>
 <p><b>Room settings</b> (double-click): name, what its walls block (movement, sight, light, sound) and, with Threshold, a barrier profile for the room's walls.</p>
 <p><b>Your hand edits are yours.</b> Changing a Weaver wall's settings is remembered and survives rebuilds. Dragging a wall's end detaches it: Weaver no longer touches it. A wall you delete by hand doesn't grow back. In the room settings, <b>Give them back to the room</b> restores such walls.</p></section>
+<section data-guide-section="openings" data-audience="gm"><h2 id="wow-guide-openings">Openings and wall chains</h2>
+<ul>
+<li><b>Opening</b>: in the palette pick a kind (door, window, bars, passage) and a width in cells or the <b>whole wall</b>, then point at a Weaver wall and click. Doors wider than one cell can be <b>double leaf</b>.</li>
+<li>A clicked opening is selected: drag it along its room's walls, <b>Delete</b> removes it, double-click opens its settings.</li>
+<li>An opening belongs to its room: it moves with it, and when a new shape leaves no room for it where it was, it slides to the nearest place where it fits. With no such place it is gone for the moment (you get a warning) and comes back when there is room again.</li>
+<li>A window blocks movement, lets sight and light through and muffles sound. Bars block movement only. A passage is a gap in the wall, for example the open side of a stall (<b>whole wall</b>).</li>
+<li>A door's state (open, closed, locked) is play: Weaver never changes it.</li>
+<li><b>Wall chain</b>: an open line of walls, such as a fence or a ruined wall. Click points; Enter, right-click or double-click finishes. Variant from the palette: <b>wall</b> (blocks everything), <b>fence</b> (movement only), <b>low wall</b> (movement and some sound). A chain is edited like a room and can have openings, such as a gate. A fence along a room's wall doesn't make a second wall.</li>
+</ul></section>
 <section data-guide-section="roadmap" data-audience="gm"><h2 id="wow-guide-roadmap">Plan</h2>
 <ol>
 <li><b>Rooms.</b> Rectangle and polygon, snapped to the grid. A new room sticks to its neighbour's walls (a shared wall is made once), and where it runs into an existing room it wraps around it, for example into an L. A room stays an object: moved or resized, it rebuilds its walls. Later: ovals, circles, diamonds, trapezoids.</li>
-<li><b>Openings in walls.</b> Click a wall to cut a door, window or bars of a set width. Doors travel with their wall when a room changes.</li>
+<li><b>Openings in walls and wall chains</b> (since 0.3). Still to come: cutting plain Foundry walls for an opening.</li>
 <li><b>Levels.</b> A floor wizard that suggests the outline of the level below, a default storey height, stairs, ladders, lifts and trapdoors, and galleries over tall halls.</li>
 </ol></section>
 <section data-guide-section="threshold" data-audience="gm"><h2 id="wow-guide-threshold">Working with Threshold</h2>
-<p>Weaver of Walls works on its own and cuts plain Foundry doors and windows. With the <b>Threshold</b> module enabled, cut openings will get its barrier profiles: textures, opening ajar, durability.</p></section>
+<p>Weaver of Walls works on its own and cuts plain Foundry doors and windows. With the <b>Threshold</b> module enabled, cut openings get its barrier profiles: textures, opening ajar, durability. Which profile each kind of opening gets is chosen in the Opening tool's palette (at first Weaver guesses it from profile names). A single opening's settings can change it.</p></section>
 <section data-guide-section="players" data-audience="all"><h2 id="wow-guide-players">For players</h2>
 <p>Nothing changes for you yet. Once floors arrive, taking the stairs or a lift will take a moment: you'll see a notice, and your token will be on its way for a few seconds.</p></section>
 <section data-guide-section="open" data-audience="all"><h2 id="wow-guide-open">How to open this guide</h2>

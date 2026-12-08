@@ -1,7 +1,7 @@
 <!-- Weaver of Walls guide (pl). Keep the chapters (data-guide-section, data-audience) the same as in guide.en.html. -->
 <section data-guide-section="about" data-audience="gm"><h2 id="wow-guide-about">Czym jest Weaver of Walls</h2>
 <p>Weaver of Walls ma szybko i czysto stawiać ściany na twoich mapach. Rysujesz pomieszczenia, wstawiasz w ściany drzwi, okna i kraty, układasz piętra na natywnych poziomach sceny z Foundry V14.</p>
-<p>Wersja <b>0.2</b>: rysowanie pokoi. Plan kolejnych wersji jest niżej.</p></section>
+<p>Wersja <b>0.3</b>: pokoje, ciągi ścian (mury, płoty) i otwory (drzwi, okna, kraty, przejścia). Plan kolejnych wersji jest niżej.</p></section>
 <section data-guide-section="rooms" data-audience="gm"><h2 id="wow-guide-rooms">Pokoje</h2><figure class="wow-fig"><svg viewBox="0 0 560 190" role="img" aria-label="Nowy pokój owija się wokół narożnika; schowek w hali tworzy wnękę">
 <rect x="30" y="30" width="110" height="90" class="s-panel"/>
 <rect x="95" y="80" width="110" height="90" fill="none" class="s-accent-line" stroke-dasharray="6 5"/>
@@ -27,14 +27,23 @@
 </ul>
 <p><b>Ustawienia pokoju</b> (dwuklik): nazwa, co ściany blokują (ruch, wzrok, światło, dźwięk) i, z modułem Threshold, profil przeszkody dla ścian pokoju.</p>
 <p><b>Ręczne poprawki są twoje.</b> Zmiana ustawień ściany Weavera zostaje zapamiętana i przetrwa przebudowę. Przeciągnięcie końca ściany ją odpina: Weaver już jej nie rusza. Ściana usunięta ręcznie nie odrasta. W ustawieniach pokoju przycisk <b>Oddaj je pokojowi</b> przywraca takie ściany.</p></section>
+<section data-guide-section="openings" data-audience="gm"><h2 id="wow-guide-openings">Otwory i ciągi ścian</h2>
+<ul>
+<li><b>Otwór</b>: w palecie wybierz rodzaj (drzwi, okno, kraty, przejście) i szerokość w kratkach albo <b>cała ściana</b>, potem najedź na ścianę Weavera i kliknij. Drzwi szersze niż kratka mogą być <b>dwuskrzydłowe</b>.</li>
+<li>Kliknięty otwór jest zaznaczony: przeciągnięcie przesuwa go po ścianach jego pokoju, <b>Delete</b> usuwa, dwuklik otwiera jego ustawienia.</li>
+<li>Otwór należy do pokoju: przesuwa się razem z nim, a gdy po zmianie kształtu przestaje się mieścić, przesuwa się na najbliższe miejsce, w którym się zmieści. Gdy nie ma takiego miejsca, chwilowo znika (dostaniesz ostrzeżenie) i wraca, gdy znów będzie miejsce.</li>
+<li>Okno blokuje ruch, przepuszcza wzrok i światło, tłumi dźwięk. Kraty blokują tylko ruch. Przejście to przerwa w ścianie, np. otwarty bok boksu w stajni (<b>cała ściana</b>).</li>
+<li>Stan drzwi (otwarte, zamknięte, na klucz) to stan gry: Weaver nigdy go nie zmienia.</li>
+<li><b>Ciąg ścian</b>: otwarta linia ścian, np. płot albo ruina muru. Klikaj punkty; Enter, prawy przycisk albo dwuklik kończy. Odmiana z palety: <b>mur</b> (blokuje wszystko), <b>płot</b> (tylko ruch), <b>niski murek</b> (ruch i część dźwięku). Ciąg edytuje się jak pokój i może mieć otwory, np. furtkę. Płot poprowadzony po ścianie pokoju nie robi drugiej ściany.</li>
+</ul></section>
 <section data-guide-section="roadmap" data-audience="gm"><h2 id="wow-guide-roadmap">Plan</h2>
 <ol>
 <li><b>Pomieszczenia.</b> Prostokąt i wielokąt z przyciąganiem do siatki. Nowy pokój przykleja się do ścian sąsiada (wspólna ściana powstaje raz), a gdy wejdzie na istniejący pokój, owija się wokół niego, np. w „elkę”. Pokój zostaje obiektem: przesunięty lub powiększony przebudowuje swoje ściany. Później owale, okręgi, romby, trapezy.</li>
-<li><b>Otwory w ścianach.</b> Klik w ścianę wstawia drzwi, okno albo kraty o zadanej szerokości. Drzwi jadą razem ze ścianą przy zmianach pokoju.</li>
+<li><b>Otwory w ścianach i ciągi ścian</b> (jest od 0.3). Na koniec: cięcie zwykłych ścian Foundry pod otwór.</li>
 <li><b>Poziomy.</b> Kreator piętra z obrysem poziomu niżej jako sugestią, domyślna wysokość kondygnacji, schody, drabiny, windy i zapadnie oraz antresole nad wysokimi salami.</li>
 </ol></section>
 <section data-guide-section="threshold" data-audience="gm"><h2 id="wow-guide-threshold">Współpraca z Threshold</h2>
-<p>Weaver of Walls działa samodzielnie i wstawia zwykłe drzwi i okna Foundry. Gdy moduł <b>Threshold</b> jest włączony, wstawiane otwory dostaną jego profile przeszkód: tekstury, uchylanie, wytrzymałość.</p></section>
+<p>Weaver of Walls działa samodzielnie i wstawia zwykłe drzwi i okna Foundry. Gdy moduł <b>Threshold</b> jest włączony, wstawiane otwory dostają jego profile przeszkód: tekstury, uchylanie, wytrzymałość. Który profil dostaje każdy rodzaj otworu, wybierasz w palecie narzędzia Otwór (na start Weaver dobiera go po nazwach profili). W ustawieniach pojedynczego otworu można to zmienić.</p></section>
 <section data-guide-section="players" data-audience="all"><h2 id="wow-guide-players">Dla graczy</h2>
 <p>Na razie nic się dla ciebie nie zmienia. Gdy pojawią się piętra, przejście po schodach czy windą będzie chwilę trwało: zobaczysz komunikat, a token przez kilka sekund będzie w drodze.</p></section>
 <section data-guide-section="open" data-audience="all"><h2 id="wow-guide-open">Jak otworzyć ten przewodnik</h2>

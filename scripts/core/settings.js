@@ -18,10 +18,47 @@ export function registerSettings() {
     type: Boolean,
     default: true
   });
+  // Opening kind → Threshold profile id ({door, window, bars}); chosen in the opening palette.
+  game.settings.register(MODULE_ID, "openingProfiles", {
+    scope: "world",
+    config: false,
+    type: Object,
+    default: {}
+  });
+  // The opening/chain palette's last choices, per user.
+  game.settings.register(MODULE_ID, "palette", {
+    scope: "client",
+    config: false,
+    type: Object,
+    default: {}
+  });
   game.settings.register(MODULE_ID, "lastSeenVersion", {
     scope: "user",
     config: false,
     type: String,
     default: ""
   });
+}
+
+/** The opening kind → Threshold profile map (empty without the setting, e.g. in tests). */
+export function getOpeningProfiles() {
+  try {
+    return { ...(game.settings.get(MODULE_ID, "openingProfiles") ?? {}) };
+  } catch {
+    return {};
+  }
+}
+
+/** Words that name each opening kind in a profile id (EN/PL). */
+const KIND_WORDS = { door: ["door", "drzwi", "gate", "brama", "furtk"], window: ["window", "okno", "okien"], bars: ["bars", "krat", "grate", "portcullis"] };
+
+/** A first guess of the profile map from profile ids, for the kinds not chosen yet. */
+export function guessOpeningProfiles(profileIds, current = {}) {
+  const map = { ...current };
+  for (const [kind, words] of Object.entries(KIND_WORDS)) {
+    if (map[kind]) continue;
+    const hit = profileIds.find(id => words.some(w => String(id).toLowerCase().includes(w)));
+    if (hit) map[kind] = hit;
+  }
+  return map;
 }
