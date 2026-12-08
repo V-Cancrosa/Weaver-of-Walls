@@ -1,7 +1,10 @@
 import { undo } from "../rooms/undo.js";
+import { closePalette, openPalette } from "../ui/palette.js";
 
 /** The Weaver group in the scene controls (V13+ object form). GM only. */
 export function addControls(controls) {
+  // The chain and opening tools show their palette while they are the active tool.
+  const withPalette = name => (event, active) => (active ? openPalette(name) : closePalette());
   const tool = (name, order, icon, extra = {}) => ({ name, order, title: `WOW.Controls.${name[0].toUpperCase()}${name.slice(1)}`, icon, ...extra });
   controls.weaver = {
     name: "weaver",
@@ -15,12 +18,15 @@ export function addControls(controls) {
     // activates its own layer here. Without this the previous layer keeps the pointer.
     onChange: (event, active) => {
       if (active) canvas.weaver?.activate();
+      else closePalette();
     },
     tools: {
       rect: tool("rect", 1, "fa-solid fa-vector-square"),
       polygon: tool("polygon", 2, "fa-solid fa-draw-polygon"),
-      edit: tool("edit", 3, "fa-solid fa-arrow-pointer"),
-      undo: tool("undo", 4, "fa-solid fa-rotate-left", {
+      chain: tool("chain", 3, "fa-solid fa-wave-square", { onChange: withPalette("chain") }),
+      opening: tool("opening", 4, "fa-solid fa-door-open", { onChange: withPalette("opening") }),
+      edit: tool("edit", 5, "fa-solid fa-arrow-pointer"),
+      undo: tool("undo", 6, "fa-solid fa-rotate-left", {
         button: true,
         onChange: async () => {
           const done = await undo(canvas.scene);

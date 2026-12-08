@@ -1,18 +1,22 @@
 import { LOG_PREFIX, MODULE_ID } from "../core/constants.js";
 import { rectPoints } from "../geometry/shapes.js";
 import { snapPoint } from "../geometry/snapping.js";
-import { computeShapes, levelKey } from "../rooms/layout.js";
+import { computeShapes, isChain, levelKey } from "../rooms/layout.js";
 import { hasLevels } from "../rooms/rebuild.js";
-import { addRoom, deleteRoom, getRooms, moveRoom, reshapeRoom } from "../rooms/room-store.js";
+import { addChain, addOpening, addRoom, deleteOpening, deleteRoom, findOpening, getRooms, moveRoom, reshapeRoom, updateOpening } from "../rooms/room-store.js";
 import { undo } from "../rooms/undo.js";
+import { getPalette } from "../ui/palette.js";
 import { dragRectCorner, previewModel, roomAt } from "./preview.js";
+import { nearestWall, onPolyline, placeOnWall } from "./aim.js";
 
 /**
- * The Weaver canvas layer: drawing rooms (rectangle, polygon) and selecting, moving and
- * reshaping them. Built on first use so Foundry's canvas classes are surely loaded.
+ * The Weaver canvas layer: drawing rooms (rectangle, polygon) and wall chains, putting openings
+ * into walls, and selecting, moving and reshaping all of them. Built on first use so Foundry's
+ * canvas classes are surely loaded.
  */
 
-const COLOR = { room: 0x5fcfc2, wall: 0xe8eeec, shared: 0xffc857, handle: 0xffffff, selected: 0x5fcfc2 };
+const COLOR = { room: 0x5fcfc2, wall: 0xe8eeec, shared: 0xffc857, handle: 0xffffff, selected: 0x5fcfc2, bad: 0xff5555 };
+const KIND_COLOR = { door: 0xffa040, window: 0x6ec6ff, bars: 0xb0b0b0, passage: 0x9be37a };
 let LayerClass = null;
 
 const currentLevels = () => (hasLevels() && canvas.level ? [canvas.level.id] : []);
@@ -56,6 +60,55 @@ const dragOrigin = event => {
 /** Grab radius for corner handles: a quarter cell, but never under 12 screen px. */
 const handleTolerance = () => Math.max(canvas.grid.size / 4, 12 / (canvas.stage.scale.x || 1));
 
+const onLevel = wall => !canvas.level || typeof wall.includedInLevel !== "function" || wall.includedInLevel(canvas.level);
+const weaverFlag = wall => wall.flags?.[MODULE_ID]?.wall;
+/** Weaver's walls on the viewed level (detached ones are the GM's now). */
+const weaverWalls = () => Array.from(canvas.scene.walls).filter(w => weaverFlag(w) && !weaverFlag(w).detached && onLevel(w));
+
+/** The room or chain under the point: chains first (they are thin), then room shapes. */
+function pickAt(rooms, point, key) {
+  const tol = handleTolerance();
+  const chain = rooms.find(r => isChain(r) && levelKey(r) === key && onPolyline(r.source.points, point, tol));
+  return chain?.id ?? roomAt(rooms.filter(r => !isChain(r)), point, key);
+}
+
+/** The opening under the point: its wall(s), or its centre mark when it has no wall (passage). */
+function openingAt(rooms, point, key) {
+  const tol = handleTolerance();
+  const hit = nearestWall(weaverWalls().filter(w => weaverFlag(w).opening), point, tol);
+  if (hit) return weaverFlag(hit.wall).opening;
+  for (const room of rooms) {
+    if (levelKey(room) !== key) continue;
+    for (const op of room.openings ?? []) if (Math.hypot(op.at[0] - point[0], op.at[1] - point[1]) <= tol) return op.id;
+  }
+  return null;
+}
+
+/** Grid snapping for an opening's start, or null on gridless scenes. */
+const openingSnap = () =>
+  canvas.grid.isGridless
+    ? null
+    : ([x, y]) => {
+        const s = canvas.grid.getSnappedPoint({ x, y }, { mode: CONST.GRID_SNAPPING_MODES.VERTEX });
+        return [s.x, s.y];
+      };
+
+/**
+ * Where an opening aimed at the point would go: on the nearest Weaver wall (of `roomId` only,
+ * when given), with the palette's width. {roomId, place} — place is null when it doesn't fit.
+ */
+function aimOpening(rooms, point, { width, roomId = null, tol = handleTolerance() } = {}) {
+  const walls = weaverWalls().filter(w => !weaverFlag(w).opening && (!roomId || weaverFlag(w).rooms.includes(roomId)));
+  const hit = nearestWall(walls, point, tol);
+  if (!hit) return null;
+  const owners = rooms.filter(r => weaverFlag(hit.wall).rooms.includes(r.id));
+  const owner = roomId ?? owners.reduce((x, y) => (!x || y.order < x.order ? y : x), null)?.id;
+  if (!owner) return null;
+  const [x1, y1, x2, y2] = hit.wall.c;
+  const place = placeOnWall([x1, y1], [x2, y2], point, { width, gridSize: canvas.grid.size, snap: openingSnap() });
+  return { roomId: owner, place, wall: [[x1, y1], [x2, y2]] };
+}
+
 export function getWeaverLayerClass() {
   if (LayerClass) return LayerClass;
   const { InteractionLayer } = foundry.canvas.layers;
@@ -68,6 +121,10 @@ export function getWeaverLayerClass() {
     /** In-progress gesture: {tool:"rect", start, end} | {tool:"polygon", points, cursor} | {tool:"move"|"vertex", ...} */
     gesture = null;
     selected = null;
+    /** The selected opening's id (opening tool). */
+    selectedOpening = null;
+    /** What the opening tool points at: {openingId} or {roomId, place, wall}. */
+    hover = null;
     #ctx = null;
     #onMove = null;
     #onKey = null;
@@ -95,10 +152,11 @@ export function getWeaverLayerClass() {
       this.#onMove = event => this.#pointerMove(event);
       canvas.stage.on("pointermove", this.#onMove);
       this.#onKey = event => {
-        if (event.key !== "Enter" || this.gesture?.tool !== "polygon") return;
+        if (event.key !== "Enter" || !this.#clicking()) return;
         if (event.target?.closest?.("input, textarea, [contenteditable]")) return;
         event.preventDefault();
-        this.#finishPolygon();
+        if (this.gesture.tool === "chain") this.#finishChain();
+        else this.#finishPolygon();
       };
       document.addEventListener("keydown", this.#onKey);
       this.refresh();
@@ -109,6 +167,8 @@ export function getWeaverLayerClass() {
       if (this.#onKey) document.removeEventListener("keydown", this.#onKey);
       this.gesture = null;
       this.selected = null;
+      this.selectedOpening = null;
+      this.hover = null;
       this.roomsGfx?.clear();
       this.previewGfx?.clear();
       if (this.label) this.label.text = "";
@@ -126,6 +186,11 @@ export function getWeaverLayerClass() {
       const scale = 1 / (canvas.stage.scale.x || 1);
       for (const room of rooms) {
         const isSel = room.id === this.selected;
+        if (isChain(room)) {
+          const [first, ...rest] = room.source.points;
+          g.lineStyle(isSel ? 4 * scale : 2.5 * scale, COLOR.room, isSel ? 1 : 0.7).moveTo(...first);
+          for (const p of rest) g.lineTo(...p);
+        }
         for (const piece of shapes.get(room.id) ?? []) {
           g.lineStyle(isSel ? 3 * scale : 1.5 * scale, COLOR.room, isSel ? 1 : 0.6);
           g.beginFill(COLOR.room, isSel ? 0.18 : 0.06);
@@ -138,12 +203,55 @@ export function getWeaverLayerClass() {
           g.endFill();
         }
       }
+      this.#drawOpenings(g, rooms, scale);
       this.#drawGesture();
+    }
+
+    /** Openings of the viewed level: their walls in the kind's colour; a passage as a ring. */
+    #drawOpenings(g, rooms, scale) {
+      const kinds = new Map(rooms.flatMap(r => (r.openings ?? []).map(o => [o.id, o])));
+      const walled = new Set();
+      for (const wall of weaverWalls()) {
+        const id = weaverFlag(wall).opening;
+        const op = id && kinds.get(id);
+        if (!op) continue;
+        walled.add(id);
+        const sel = id === this.selectedOpening;
+        g.lineStyle((sel ? 9 : 6) * scale, sel ? COLOR.handle : KIND_COLOR[op.kind], 1);
+        g.moveTo(wall.c[0], wall.c[1]).lineTo(wall.c[2], wall.c[3]);
+      }
+      for (const op of kinds.values()) {
+        if (walled.has(op.id)) continue;
+        const sel = op.id === this.selectedOpening;
+        g.lineStyle((sel ? 4 : 3) * scale, sel ? COLOR.handle : KIND_COLOR[op.kind] ?? COLOR.bad, 1).drawCircle(op.at[0], op.at[1], 8 * scale);
+      }
+    }
+
+    /** The opening tool's aim: where the opening would go (red when it doesn't fit). */
+    #drawAim(g, scale) {
+      const aim = this.gesture?.tool === "slide" ? this.gesture.aim : this.hover;
+      if (!aim || aim.openingId) return;
+      const kind = this.gesture?.tool === "slide" ? this.gesture.opening.kind : getPalette().kind;
+      if (!aim.place) {
+        g.lineStyle(6 * scale, COLOR.bad, 0.8).moveTo(...aim.wall[0]).lineTo(...aim.wall[1]);
+        return;
+      }
+      g.lineStyle(8 * scale, KIND_COLOR[kind], 0.95).moveTo(...aim.place.a).lineTo(...aim.place.b);
     }
 
     #drawGesture() {
       const g = this.previewGfx.clear();
       this.label.text = "";
+      const scale = 1 / (canvas.stage.scale.x || 1);
+      this.#drawAim(g, scale);
+      if (this.gesture?.tool === "chain" || (["move", "vertex"].includes(this.gesture?.tool) && isChain(this.gesture.room))) {
+        const pts = this.gesture.tool === "chain" ? [...this.gesture.points, this.gesture.cursor].filter(Boolean) : this.#gestureOutline();
+        if (pts.length) {
+          g.lineStyle(5 * scale, COLOR.wall, 0.95).moveTo(...pts[0]);
+          for (const p of pts.slice(1)) g.lineTo(...p);
+        }
+        return;
+      }
       const outline = this.#gestureOutline();
       if (!outline || outline.length < 3) {
         if (this.gesture?.tool === "polygon" && this.gesture.points.length) {
@@ -153,8 +261,7 @@ export function getWeaverLayerClass() {
         }
         return;
       }
-      const scale = 1 / (canvas.stage.scale.x || 1);
-      const rooms = getRooms(canvas.scene).filter(r => !this.gesture.roomId || r.id !== this.gesture.roomId);
+      const rooms = getRooms(canvas.scene).filter(r => !isChain(r) && (!this.gesture.roomId || r.id !== this.gesture.roomId));
       const { pieces, segments } = previewModel(rooms, { points: outline, levels: currentLevels() });
       g.beginFill(COLOR.room, 0.22);
       for (const p of pieces) for (const ring of [p.outer, ...p.holes]) g.drawPolygon(ring.flat());
@@ -207,19 +314,34 @@ export function getWeaverLayerClass() {
       const g = this.gesture;
       const to = this.#snap(g.current, g.event);
       if (g.room.source.kind === "rect" && !g.free) return dragRectCorner(g.room.source.points, g.index, to);
+      // Polygons and chains: only the grabbed point moves.
       return g.room.source.points.map((p, i) => (i === g.index ? to : p));
     }
 
     /* ---------------- events ---------------- */
 
+    /** A gesture built from clicks (polygon corners, chain points) — drags must not end it. */
+    #clicking() {
+      return ["polygon", "chain"].includes(this.gesture?.tool);
+    }
+
     _onDragLeftStart(event) {
-      if (!isGM() || this.gesture?.tool === "polygon") return;
+      if (!isGM() || this.#clicking()) return;
       const tool = activeTool();
       const raw = dragOrigin(event);
+      const key = levelKey({ levels: currentLevels() });
       if (tool === "rect") {
         this.#ctx = snapContext();
         const p = this.#snap(raw, event);
         this.gesture = { tool: "rect", start: p, end: p };
+      } else if (tool === "opening") {
+        const rooms = getRooms(canvas.scene);
+        const id = openingAt(rooms, raw, key);
+        const found = id && findOpening(rooms, id);
+        if (!found) return;
+        this.selectedOpening = id;
+        this.hover = null;
+        this.gesture = { tool: "slide", opening: found.opening, roomId: found.room.id, aim: null };
       } else if (tool === "edit") {
         const rooms = getRooms(canvas.scene);
         const sel = rooms.find(r => r.id === this.selected);
@@ -237,7 +359,7 @@ export function getWeaverLayerClass() {
           this.gesture = { tool: "vertex", room: sel, roomId: sel.id, index, free, current: eventPoint(event), event };
           return;
         }
-        const id = roomAt(rooms, raw, levelKey({ levels: currentLevels() }));
+        const id = pickAt(rooms, raw, key);
         if (!id) return;
         this.selected = id;
         this.#ctx = snapContext(id);
@@ -248,10 +370,13 @@ export function getWeaverLayerClass() {
 
     _onDragLeftMove(event) {
       const g = this.gesture;
-      if (!g || g.tool === "polygon") return;
+      if (!g || this.#clicking()) return;
       const raw = eventPoint(event);
       if (g.tool === "rect") g.end = this.#snap(raw, event);
-      else if (g.tool === "move" || g.tool === "vertex") {
+      else if (g.tool === "slide") {
+        // An opening slides along the walls of its own room, at any distance.
+        g.aim = aimOpening(getRooms(canvas.scene), raw, { width: g.opening.width, roomId: g.roomId, tol: Infinity });
+      } else if (g.tool === "move" || g.tool === "vertex") {
         g.current = raw;
         g.event = event;
       }
@@ -261,12 +386,14 @@ export function getWeaverLayerClass() {
     async _onDragLeftDrop(event) {
       const g = this.gesture;
       // A click that turned into a drag while placing polygon corners must not end the polygon.
-      if (!g || g.tool === "polygon") return;
+      if (!g || this.#clicking()) return;
       this._onDragLeftMove(event);
       try {
         if (g.tool === "rect") {
           const outline = this.#gestureOutline();
           if (outline) await addRoom(canvas.scene, { kind: "rect", points: outline, levels: currentLevels() });
+        } else if (g.tool === "slide") {
+          if (g.aim?.place) await updateOpening(canvas.scene, g.roomId, g.opening.id, { at: g.aim.place.at });
         } else if (g.tool === "move") {
           const [dx, dy] = this.#moveDelta();
           if (dx || dy) await moveRoom(canvas.scene, g.roomId, dx, dy);
@@ -283,45 +410,87 @@ export function getWeaverLayerClass() {
     }
 
     _onDragLeftCancel(event) {
-      if (this.gesture?.tool !== "polygon") this.gesture = null;
+      if (!this.#clicking()) this.gesture = null;
       this.#ctx = null;
       this.refresh();
     }
 
-    _onClickLeft(event) {
+    async _onClickLeft(event) {
       if (!isGM()) return;
       const tool = activeTool();
       const raw = eventPoint(event);
-      if (tool === "polygon") {
+      const key = levelKey({ levels: currentLevels() });
+      if (tool === "polygon" || tool === "chain") {
         this.#ctx ??= snapContext();
         const p = this.#snap(raw, event);
-        const g = (this.gesture ??= { tool: "polygon", points: [], cursor: null });
+        const g = (this.gesture ??= { tool, points: [], cursor: null });
         const first = g.points[0];
-        if (first && g.points.length >= 3 && Math.hypot(p[0] - first[0], p[1] - first[1]) <= canvas.grid.size / 4) {
+        if (tool === "polygon" && first && g.points.length >= 3 && Math.hypot(p[0] - first[0], p[1] - first[1]) <= canvas.grid.size / 4) {
           this.#finishPolygon();
           return;
         }
         g.points.push(p);
+      } else if (tool === "opening") {
+        const rooms = getRooms(canvas.scene);
+        const id = openingAt(rooms, raw, key);
+        if (id) this.selectedOpening = id;
+        else {
+          this.selectedOpening = null;
+          const { width, kind, double } = getPalette();
+          const aim = aimOpening(rooms, raw, { width });
+          if (aim?.place) {
+            try {
+              const op = await addOpening(canvas.scene, aim.roomId, { kind, width, double: kind === "door" && width !== 1 && double, at: aim.place.at });
+              this.selectedOpening = op?.id ?? null;
+            } catch (err) {
+              console.error(`${LOG_PREFIX} Opening could not be added.`, err);
+            }
+          } else if (aim) ui.notifications.warn(game.i18n.localize("WOW.Opening.NoFit"));
+        }
       } else if (tool === "edit") {
-        this.selected = roomAt(getRooms(canvas.scene), raw, levelKey({ levels: currentLevels() }));
+        this.selected = pickAt(getRooms(canvas.scene), raw, key);
       }
       this.refresh();
     }
 
     _onClickLeft2(event) {
-      if (activeTool() !== "edit" || !this.selected) return;
+      const tool = activeTool();
+      if (tool === "chain" && this.gesture?.tool === "chain") return this.#finishChain();
+      if (tool === "opening" && this.selectedOpening) {
+        return Hooks.callAll(`${MODULE_ID}.openingDoubleClick`, canvas.scene, this.selectedOpening);
+      }
+      if (tool !== "edit" || !this.selected) return;
       Hooks.callAll(`${MODULE_ID}.roomDoubleClick`, canvas.scene, this.selected);
     }
 
     _onClickRight(event) {
+      if (this.gesture?.tool === "chain") {
+        if (this.gesture.points.length >= 2) this.#finishChain();
+        else this.#cancel();
+        return;
+      }
       if (this.gesture?.tool !== "polygon") return;
       if (this.gesture.points.length >= 3) this.#finishPolygon();
       else this.#cancel();
     }
 
     #pointerMove(event) {
-      if (this.gesture?.tool !== "polygon") return;
-      this.gesture.cursor = this.#snap(eventPoint(event), event);
+      if (this.#clicking()) {
+        this.gesture.cursor = this.#snap(eventPoint(event), event);
+        this.#scheduleDraw();
+        return;
+      }
+      if (activeTool() !== "opening" || this.gesture) {
+        if (this.hover) {
+          this.hover = null;
+          this.#scheduleDraw();
+        }
+        return;
+      }
+      const raw = eventPoint(event);
+      const rooms = getRooms(canvas.scene);
+      const openingId = openingAt(rooms, raw, levelKey({ levels: currentLevels() }));
+      this.hover = openingId ? { openingId } : aimOpening(rooms, raw, { width: getPalette().width });
       this.#scheduleDraw();
     }
 
@@ -339,6 +508,20 @@ export function getWeaverLayerClass() {
       this.refresh();
     }
 
+    async #finishChain() {
+      const points = this.gesture?.points ?? [];
+      this.gesture = null;
+      this.#ctx = null;
+      if (points.length >= 2) {
+        try {
+          await addChain(canvas.scene, { points, levels: currentLevels(), preset: getPalette().preset });
+        } catch (err) {
+          console.error(`${LOG_PREFIX} Chain could not be added.`, err);
+        }
+      }
+      this.refresh();
+    }
+
     #cancel() {
       this.gesture = null;
       this.#ctx = null;
@@ -347,15 +530,23 @@ export function getWeaverLayerClass() {
 
     _onDismissKey(event) {
       if (this.gesture) this.#cancel();
-      else if (this.selected) {
+      else if (this.selected || this.selectedOpening) {
         this.selected = null;
+        this.selectedOpening = null;
         this.refresh();
       } else return false;
       return true;
     }
 
     _onDeleteKey(event) {
-      if (!isGM() || !this.selected) return false;
+      if (!isGM()) return false;
+      if (activeTool() === "opening" && this.selectedOpening) {
+        const found = findOpening(getRooms(canvas.scene), this.selectedOpening);
+        this.selectedOpening = null;
+        if (found) deleteOpening(canvas.scene, found.room.id, found.opening.id).then(() => this.refresh());
+        return true;
+      }
+      if (!this.selected) return false;
       const id = this.selected;
       this.selected = null;
       deleteRoom(canvas.scene, id).then(() => this.refresh());

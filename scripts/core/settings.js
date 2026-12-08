@@ -25,6 +25,13 @@ export function registerSettings() {
     type: Object,
     default: {}
   });
+  // The opening/chain palette's last choices, per user.
+  game.settings.register(MODULE_ID, "palette", {
+    scope: "client",
+    config: false,
+    type: Object,
+    default: {}
+  });
   game.settings.register(MODULE_ID, "lastSeenVersion", {
     scope: "user",
     config: false,
