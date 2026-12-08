@@ -17,8 +17,11 @@ export function addControls(controls) {
     // V13+ scene controls do not switch the canvas layer themselves: every core group
     // activates its own layer here. Without this the previous layer keeps the pointer.
     onChange: (event, active) => {
-      if (active) canvas.weaver?.activate();
-      else closePalette();
+      if (!active) return closePalette();
+      canvas.weaver?.activate();
+      // Coming back to the group with the opening or chain tool still chosen: show its palette.
+      const current = ui.controls?.tool?.name;
+      if (current === "opening" || current === "chain") openPalette(current);
     },
     tools: {
       rect: tool("rect", 1, "fa-solid fa-vector-square"),

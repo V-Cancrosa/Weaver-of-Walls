@@ -146,3 +146,13 @@
 .wow-room-restore { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; padding: 0.4rem 0.6rem; border: 1px dashed #5fcfc2; border-radius: 6px; }
 .wow-room-restore p { margin: 0; }
 .wow-room-restore button { width: auto; }
+
+/* Opening / chain palette */
+.wow-palette .window-content { gap: 0.4rem; }
+.wow-palette .wow-row { display: flex; flex-wrap: wrap; gap: 0.25rem; align-items: center; }
+.wow-palette .wow-label { flex: 0 0 100%; font-size: 0.85em; opacity: 0.8; }
+.wow-palette .wow-pick { flex: 1 1 auto; display: inline-flex; gap: 0.3rem; align-items: center; justify-content: center; min-width: 2.2rem; padding: 0.2rem 0.4rem; }
+.wow-palette .wow-pick.active { border-color: #4fb3a9; box-shadow: 0 0 0 1px #4fb3a9 inset; background: rgba(79, 179, 169, 0.2); }
+.wow-palette .wow-check, .wow-palette .wow-profile { display: flex; gap: 0.4rem; align-items: center; }
+.wow-palette .wow-profile select { flex: 1; }
+.wow-palette .hint { font-size: 0.8em; opacity: 0.75; margin: 0; }

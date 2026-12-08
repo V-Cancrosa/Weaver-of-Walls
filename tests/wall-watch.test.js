@@ -78,3 +78,17 @@ test("restoring a room's walls puts a detached wall back (same id) and recreates
   assert.ok(wallAt("0,200:200,200@"));
   assert.equal(scene.walls.size, 4);
 });
+
+test("deleting a door's wall by hand leaves a gap: the opening becomes a passage", async () => {
+  const { addOpening } = await import("../scripts/rooms/room-store.js");
+  scene.grid = { size: 100 };
+  const r = await addRoom(scene, rect(0, 0, 400, 200));
+  await addOpening(scene, r.id, { kind: "door", width: 1, at: [200, 0] });
+  const door = [...scene.walls.values()].find(w => w.flags["weaver-of-walls"].wall.opening);
+  await scene.deleteEmbeddedDocuments("Wall", [door.id], {});
+  Hooks.callAll("deleteWall", door, {}, "u1");
+  await new Promise(r => setTimeout(r, 5));
+  assert.equal(getRooms(scene)[0].openings[0].kind, "passage");
+  await rebuild(scene);
+  assert.equal([...scene.walls.values()].filter(w => w.c[1] === 0 && w.c[3] === 0).length, 2, "the gap stays");
+});

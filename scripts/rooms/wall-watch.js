@@ -47,6 +47,16 @@ async function onDeleteWall(wall, options, userId) {
   await enqueue(scene, async () => {
     const rooms = getRooms(scene);
     let changed = false;
+    if (flag.opening) {
+      // A door or window deleted by hand leaves a gap, as a deleted wall does: the opening
+      // becomes a passage (still movable, and a different kind can be chosen in its settings).
+      for (const room of rooms) {
+        const op = room.openings?.find(o => o.id === flag.opening);
+        if (op && op.kind !== "passage") [op.kind, changed] = ["passage", true];
+      }
+      if (changed) await setRooms(scene, rooms);
+      return;
+    }
     for (const room of rooms) {
       if (!flag.rooms.includes(room.id) || room.suppressed.includes(flag.key)) continue;
       room.suppressed.push(flag.key);

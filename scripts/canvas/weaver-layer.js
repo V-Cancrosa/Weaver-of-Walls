@@ -129,6 +129,7 @@ export function getWeaverLayerClass() {
     #onMove = null;
     #onKey = null;
     #frame = null;
+    #aimPoint = null;
 
     /** Redraw the gesture at most once per animation frame (pointer moves come faster). */
     #scheduleDraw() {
@@ -136,6 +137,7 @@ export function getWeaverLayerClass() {
       const raf = globalThis.requestAnimationFrame ?? (fn => setTimeout(fn, 16));
       this.#frame = raf(() => {
         this.#frame = null;
+        this.#updateHover();
         if (this.previewGfx) this.#drawGesture();
       });
     }
@@ -487,11 +489,18 @@ export function getWeaverLayerClass() {
         }
         return;
       }
-      const raw = eventPoint(event);
+      // Aimed once per frame (in #scheduleDraw), not on every pointer event.
+      this.#aimPoint = eventPoint(event);
+      this.#scheduleDraw();
+    }
+
+    #updateHover() {
+      if (!this.#aimPoint) return;
+      const raw = this.#aimPoint;
+      this.#aimPoint = null;
       const rooms = getRooms(canvas.scene);
       const openingId = openingAt(rooms, raw, levelKey({ levels: currentLevels() }));
       this.hover = openingId ? { openingId } : aimOpening(rooms, raw, { width: getPalette().width });
-      this.#scheduleDraw();
     }
 
     async #finishPolygon() {
