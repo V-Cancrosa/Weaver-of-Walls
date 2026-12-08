@@ -23,10 +23,11 @@ test("classifying wall changes", () => {
   assert.equal(classifyWallChange(managed, { c: [0, 0, 1, 1] }, { weaverSync: true }), "ignore");
   assert.equal(classifyWallChange(managed, { c: [0, 0, 1, 1] }, {}), "detach");
   assert.equal(classifyWallChange(managed, { sight: 0 }, {}), "override");
-  assert.equal(classifyWallChange(managed, { ds: 1 }, {}), "override", "opening a door does not detach");
+  assert.equal(classifyWallChange(managed, { ds: 1 }, {}), "ignore", "opening a door is play, not a hand edit");
+  assert.equal(classifyWallChange(managed, { door: 2 }, {}), "override", "changing the door type is");
   assert.equal(classifyWallChange(managed, { flags: { threshold: { barrier: {} } } }, {}), "override");
   assert.equal(classifyWallChange(managed, { flags: { "weaver-of-walls": { wall: { detached: true } } } }, {}), "ignore");
-  assert.deepEqual(overrideFields({ sight: 0, ds: 1, c: [1] }), ["sight", "ds"]);
+  assert.deepEqual(overrideFields({ sight: 0, ds: 1, c: [1] }), ["sight"]);
   assert.deepEqual(overrideFields({ flags: { threshold: {} } }), ["threshold"]);
 });
 

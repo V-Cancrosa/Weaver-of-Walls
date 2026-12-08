@@ -18,6 +18,9 @@ const boxContains = (a, b) => a[0] <= b[0] && a[1] <= b[1] && a[2] >= b[2] && a[
 /** Do boxes a and b overlap or touch? */
 export const boxesTouch = (a, b) => a[0] <= b[2] && b[0] <= a[2] && a[1] <= b[3] && b[1] <= a[3];
 
+/** A chain is an open line of walls: it has no inside, takes no space and is never wrapped. */
+export const isChain = room => room.source?.kind === "chain";
+
 /** Rooms interact only with rooms on exactly the same levels. "" = all levels (V13). */
 export function levelKey(room) {
   return [...(room.levels ?? [])].sort().join("|");
@@ -42,6 +45,7 @@ export function computeShapes(rooms, clipper = globalThis.ClipperLib) {
   const shapes = new Map();
   const groups = new Map();
   for (const r of rooms) {
+    if (isChain(r)) continue;
     const key = levelKey(r);
     if (!groups.has(key)) groups.set(key, []);
     groups.get(key).push(r);

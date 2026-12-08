@@ -6,11 +6,11 @@ import { enqueue } from "./queue.js";
 
 /**
  * Hand edits to Weaver's walls. Dragging an end detaches the wall (Weaver stops managing it);
- * changing its settings (senses, door, its state, a Threshold profile) is remembered as an
- * override so a rebuild keeps it; deleting it suppresses its segment so it doesn't grow back.
+ * changing its settings (senses, door type, a Threshold profile) is remembered as an override so
+ * a rebuild keeps it (the door state is play, not a setting); deleting it suppresses its segment so it doesn't grow back.
  */
 
-const OVERRIDABLE = [...WALL_FIELDS, "door", "ds"];
+const OVERRIDABLE = [...WALL_FIELDS, "door"];
 const flagOf = wall => wall.flags?.[MODULE_ID]?.wall;
 
 /** Which fields of a change Weaver should keep as the GM set them. */
