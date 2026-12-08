@@ -1,7 +1,7 @@
-import { DEFAULT_WALL, MODULE_ID, SYNC_OPTION } from "../core/constants.js";
+import { CHAIN_PRESETS, DEFAULT_WALL, MODULE_ID, SYNC_OPTION } from "../core/constants.js";
 import { normalize } from "../geometry/shapes.js";
 import { translateKey } from "../geometry/segments.js";
-import { computeShapes } from "./layout.js";
+import { computeShapes, isChain } from "./layout.js";
 import { rebuild } from "./rebuild.js";
 import { pushUndo } from "./undo.js";
 import { enqueue } from "./queue.js";
@@ -29,6 +29,20 @@ function cleanOutline(points) {
     return null;
   }
   return pieces[0].outer;
+}
+
+/** A chain's points without repeats; null (with a warning) when fewer than two remain. */
+function cleanChain(points) {
+  const out = [];
+  for (const p of points.map(([x, y]) => [Math.round(x), Math.round(y)])) {
+    const last = out.at(-1);
+    if (!last || last[0] !== p[0] || last[1] !== p[1]) out.push(p);
+  }
+  if (out.length < 2) {
+    ui.notifications.warn(game.i18n.localize("WOW.Chain.Invalid"));
+    return null;
+  }
+  return out;
 }
 
 /** Run one undoable operation: `mutate` gets a copy of the rooms and returns the new list, or null to cancel. */
@@ -60,7 +74,8 @@ export async function addRoom(scene, { kind, points, levels = [] }) {
       levels: [...levels],
       source: { kind, points: outline },
       wall: { ...DEFAULT_WALL },
-      suppressed: []
+      suppressed: [],
+      openings: []
     };
     const next = [...rooms, room];
     if (!computeShapes(next).get(room.id)?.length) {
@@ -73,6 +88,27 @@ export async function addRoom(scene, { kind, points, levels = [] }) {
   return added;
 }
 
+/** Draw a wall chain (an open line of walls) in one of the CHAIN_PRESETS variants. */
+export async function addChain(scene, { points, levels = [], preset = "wall" }) {
+  let added = null;
+  await operate(scene, rooms => {
+    const line = cleanChain(points);
+    if (!line) return null;
+    added = {
+      id: foundry.utils.randomID(),
+      name: game.i18n.format("WOW.Chain.DefaultName", { n: rooms.filter(isChain).length + 1 }),
+      order: nextOrder(rooms),
+      levels: [...levels],
+      source: { kind: "chain", points: line },
+      wall: { ...DEFAULT_WALL, ...(CHAIN_PRESETS[preset] ?? CHAIN_PRESETS.wall) },
+      suppressed: [],
+      openings: []
+    };
+    return [...rooms, added];
+  });
+  return added;
+}
+
 /** Move a room; it becomes the newest and yields to the others. */
 export async function moveRoom(scene, roomId, dx, dy) {
   return operate(scene, rooms => {
@@ -80,6 +116,7 @@ export async function moveRoom(scene, roomId, dx, dy) {
     if (!room || (!dx && !dy)) return null;
     room.source.points = room.source.points.map(([x, y]) => [x + dx, y + dy]);
     room.suppressed = room.suppressed.map(k => translateKey(k, dx, dy));
+    for (const op of room.openings ?? []) op.at = [op.at[0] + dx, op.at[1] + dy];
     room.order = nextOrder(rooms);
     return rooms;
   }, { moved: { roomId, dx, dy } });
@@ -89,7 +126,15 @@ export async function moveRoom(scene, roomId, dx, dy) {
 export async function reshapeRoom(scene, roomId, points, { kind } = {}) {
   return operate(scene, rooms => {
     const room = rooms.find(r => r.id === roomId);
-    const outline = room && cleanOutline(points);
+    if (!room) return null;
+    if (isChain(room)) {
+      const line = cleanChain(points);
+      if (!line || JSON.stringify(line) === JSON.stringify(room.source.points)) return null;
+      room.source.points = line;
+      room.order = nextOrder(rooms);
+      return rooms;
+    }
+    const outline = cleanOutline(points);
     if (!outline || sameOutline(outline, room.source.points)) return null;
     room.source.points = outline;
     if (kind) room.source.kind = kind;
@@ -115,4 +160,54 @@ export async function deleteRoom(scene, roomId) {
     const next = rooms.filter(r => r.id !== roomId);
     return next.length === rooms.length ? null : next;
   });
+}
+
+/* ---------------- openings ---------------- */
+
+/**
+ * Put an opening into a room's (or chain's) wall.
+ * @param {{kind: string, width: number|"full", double?: boolean, at: number[], threshold?: string|null}} opening
+ * @returns {Promise<object|null>} the new opening
+ */
+export async function addOpening(scene, roomId, { kind, width, double = false, at, threshold = null }) {
+  let added = null;
+  await operate(scene, rooms => {
+    const room = rooms.find(r => r.id === roomId);
+    if (!room) return null;
+    added = { id: foundry.utils.randomID(), kind, width, double: Boolean(double), at: at.map(Math.round), threshold };
+    (room.openings ??= []).push(added);
+    return rooms;
+  });
+  return added;
+}
+
+/** Change an opening (kind, width, leaves, profile, or its place `at`). */
+export async function updateOpening(scene, roomId, openingId, changes) {
+  return operate(scene, rooms => {
+    const op = rooms.find(r => r.id === roomId)?.openings?.find(o => o.id === openingId);
+    if (!op) return null;
+    const before = JSON.stringify(op);
+    Object.assign(op, changes);
+    if (changes.at) op.at = changes.at.map(Math.round);
+    return JSON.stringify(op) === before ? null : rooms;
+  });
+}
+
+export async function deleteOpening(scene, roomId, openingId) {
+  return operate(scene, rooms => {
+    const room = rooms.find(r => r.id === roomId);
+    const before = room?.openings?.length ?? 0;
+    if (!before) return null;
+    room.openings = room.openings.filter(o => o.id !== openingId);
+    return room.openings.length === before ? null : rooms;
+  });
+}
+
+/** The room (or chain) and opening with this id, or null. */
+export function findOpening(rooms, openingId) {
+  for (const room of rooms) {
+    const opening = room.openings?.find(o => o.id === openingId);
+    if (opening) return { room, opening };
+  }
+  return null;
 }
