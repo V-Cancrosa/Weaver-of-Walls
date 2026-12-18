@@ -123,8 +123,9 @@ export function getWeaverLayerClass() {
     selected = null;
     /** The selected opening's id (opening tool). */
     selectedOpening = null;
-    /** What the opening tool points at: {openingId} or {roomId, place, wall}. */
-    hover = null;
+    /** What the opening tool points at: {openingId} or {roomId, place, wall}.
+     *  Not named `hover`: Foundry core reads `canvas.activeLayer.hover` as a hovered placeable. */
+    aimHover = null;
     #ctx = null;
     #onMove = null;
     #onKey = null;
@@ -170,7 +171,7 @@ export function getWeaverLayerClass() {
       this.gesture = null;
       this.selected = null;
       this.selectedOpening = null;
-      this.hover = null;
+      this.aimHover = null;
       this.roomsGfx?.clear();
       this.previewGfx?.clear();
       if (this.label) this.label.text = "";
@@ -231,7 +232,7 @@ export function getWeaverLayerClass() {
 
     /** The opening tool's aim: where the opening would go (red when it doesn't fit). */
     #drawAim(g, scale) {
-      const aim = this.gesture?.tool === "slide" ? this.gesture.aim : this.hover;
+      const aim = this.gesture?.tool === "slide" ? this.gesture.aim : this.aimHover;
       if (!aim || aim.openingId) return;
       const kind = this.gesture?.tool === "slide" ? this.gesture.opening.kind : getPalette().kind;
       if (!aim.place) {
@@ -342,7 +343,7 @@ export function getWeaverLayerClass() {
         const found = id && findOpening(rooms, id);
         if (!found) return;
         this.selectedOpening = id;
-        this.hover = null;
+        this.aimHover = null;
         this.gesture = { tool: "slide", opening: found.opening, roomId: found.room.id, aim: null };
       } else if (tool === "edit") {
         const rooms = getRooms(canvas.scene);
@@ -483,8 +484,8 @@ export function getWeaverLayerClass() {
         return;
       }
       if (activeTool() !== "opening" || this.gesture) {
-        if (this.hover) {
-          this.hover = null;
+        if (this.aimHover) {
+          this.aimHover = null;
           this.#scheduleDraw();
         }
         return;
@@ -500,7 +501,7 @@ export function getWeaverLayerClass() {
       this.#aimPoint = null;
       const rooms = getRooms(canvas.scene);
       const openingId = openingAt(rooms, raw, levelKey({ levels: currentLevels() }));
-      this.hover = openingId ? { openingId } : aimOpening(rooms, raw, { width: getPalette().width });
+      this.aimHover = openingId ? { openingId } : aimOpening(rooms, raw, { width: getPalette().width });
     }
 
     async #finishPolygon() {
