@@ -34,7 +34,9 @@
       "Polygon": "Polygon room (click corners; click the first, Enter or right-click to close; Esc cancels)",
       "Undo": "Undo the last room change (Ctrl+Z)",
       "NothingToUndo": "Nothing to undo.",
-      "Edit": "Select room (drag to move, drag a corner to reshape, Delete removes, double-click for settings)"
+      "Edit": "Select room or wall chain (drag to move; drag a point to reshape; Delete removes; double-click: settings)",
+      "Chain": "Wall chain (click points; Enter, right-click or double-click finishes; Esc cancels)",
+      "Opening": "Opening (click a wall to insert; click selects, drag moves; Delete removes; double-click: settings)"
     },
     "RoomPanel": {
       "Title": "Room",
@@ -57,6 +59,38 @@
       "Taken": "Walls you edited or deleted by hand",
       "Restore": "Give them back to the room",
       "Save": "Save"
+    },
+    "Chain": {
+      "DefaultName": "Wall chain {n}",
+      "Invalid": "A wall chain needs at least two different points."
+    },
+    "Opening": {
+      "Title": "Opening",
+      "KindLabel": "Kind",
+      "Kind": {
+        "door": "Door",
+        "window": "Window",
+        "bars": "Bars",
+        "passage": "Passage"
+      },
+      "Width": "Width (cells)",
+      "Full": "Whole wall",
+      "Double": "Double leaf",
+      "Delete": "Remove opening",
+      "ProfileDefault": "As in the palette for this kind",
+      "NoFit": "It won't fit here: this wall is shorter than the opening.",
+      "Lost": "Openings ({n}) no longer fit on their room's walls. They come back when there is room; Ctrl+Z undoes the change."
+    },
+    "Palette": {
+      "Title": "Weaver: tool",
+      "Profile": "Threshold profile for this kind",
+      "OpeningHint": "Point at a wall and click. An opening moves with its room.",
+      "ChainHint": "A wall blocks everything, a fence only movement, a low wall movement and some sound.",
+      "Preset": {
+        "wall": "Wall",
+        "fence": "Fence",
+        "low": "Low wall"
+      }
     }
   }
 }

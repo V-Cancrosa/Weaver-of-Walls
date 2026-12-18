@@ -34,7 +34,9 @@
       "Polygon": "Pokój wielokątny (klikaj narożniki; klik w pierwszy, Enter lub prawy przycisk zamyka; Esc anuluje)",
       "Undo": "Cofnij ostatnią zmianę pokoi (Ctrl+Z)",
       "NothingToUndo": "Nie ma czego cofnąć.",
-      "Edit": "Wybierz pokój (przeciągnij, by przesunąć; przeciągnij narożnik, by zmienić kształt; Delete usuwa; dwuklik: ustawienia)"
+      "Edit": "Wybierz pokój lub ciąg ścian (przeciągnij, by przesunąć; przeciągnij punkt, by zmienić kształt; Delete usuwa; dwuklik: ustawienia)",
+      "Chain": "Ciąg ścian (klikaj punkty; Enter, prawy przycisk lub dwuklik kończy; Esc anuluje)",
+      "Opening": "Otwór (klik w ścianę wstawia; klik zaznacza, przeciągnięcie przesuwa; Delete usuwa; dwuklik: ustawienia)"
     },
     "RoomPanel": {
       "Title": "Pokój",
@@ -57,6 +59,38 @@
       "Taken": "Ściany poprawione lub usunięte ręcznie",
       "Restore": "Oddaj je pokojowi",
       "Save": "Zapisz"
+    },
+    "Chain": {
+      "DefaultName": "Ciąg ścian {n}",
+      "Invalid": "Ciąg ścian potrzebuje co najmniej dwóch różnych punktów."
+    },
+    "Opening": {
+      "Title": "Otwór",
+      "KindLabel": "Rodzaj",
+      "Kind": {
+        "door": "Drzwi",
+        "window": "Okno",
+        "bars": "Kraty",
+        "passage": "Przejście"
+      },
+      "Width": "Szerokość (kratki)",
+      "Full": "Cała ściana",
+      "Double": "Dwuskrzydłowe",
+      "Delete": "Usuń otwór",
+      "ProfileDefault": "Jak w palecie dla tego rodzaju",
+      "NoFit": "Tu się nie zmieści: ta ściana jest krótsza niż otwór.",
+      "Lost": "Otwory ({n}) nie mieszczą się już na ścianach swojego pokoju. Wrócą, gdy będzie miejsce; Ctrl+Z cofa zmianę."
+    },
+    "Palette": {
+      "Title": "Weaver: narzędzie",
+      "Profile": "Profil Threshold dla tego rodzaju",
+      "OpeningHint": "Najedź na ścianę i kliknij. Otwór przesuwa się razem z pokojem.",
+      "ChainHint": "Mur blokuje wszystko, płot tylko ruch, niski murek ruch i część dźwięku.",
+      "Preset": {
+        "wall": "Mur",
+        "fence": "Płot",
+        "low": "Niski murek"
+      }
     }
   }
 }

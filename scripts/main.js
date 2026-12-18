@@ -6,6 +6,8 @@ import { getWeaverLayerClass } from "./canvas/weaver-layer.js";
 import { addControls } from "./canvas/controls.js";
 import { registerWallWatch } from "./rooms/wall-watch.js";
 import { openRoomPanel } from "./ui/room-panel.js";
+import { openOpeningPanel } from "./ui/opening-panel.js";
+import { getOpeningProfiles, guessOpeningProfiles } from "./core/settings.js";
 
 Hooks.once("init", () => {
   registerSettings();
@@ -17,6 +19,7 @@ Hooks.once("init", () => {
   });
   registerWallWatch();
   Hooks.on(`${MODULE_ID}.roomDoubleClick`, (scene, roomId) => openRoomPanel(scene, roomId));
+  Hooks.on(`${MODULE_ID}.openingDoubleClick`, (scene, openingId) => openOpeningPanel(scene, openingId));
   console.info(`${LOG_PREFIX} Initializing Weaver of Walls ${MODULE_VERSION}.`);
 });
 
@@ -26,7 +29,14 @@ Hooks.once("ready", () => {
     /** Open the welcome / guide window. */
     guide: () => openGuide()
   });
-  whenThresholdReady(api => console.info(`${LOG_PREFIX} Threshold ${api.version ?? ""} detected: openings will use its barrier profiles.`));
+  whenThresholdReady(async api => {
+    console.info(`${LOG_PREFIX} Threshold ${api.version ?? ""} detected: openings will use its barrier profiles.`);
+    // First guess of which profile each opening kind gets, by profile names; the GM changes it in the palette.
+    if (!game.user.isGM || !api.profiles?.list) return;
+    const current = getOpeningProfiles();
+    const guess = guessOpeningProfiles([...api.profiles.list()], current);
+    if (JSON.stringify(guess) !== JSON.stringify(current)) await game.settings.set(MODULE_ID, "openingProfiles", guess);
+  });
   maybeShowWelcome();
   console.info(`${LOG_PREFIX} Ready. Public API available at game.modules.get('${MODULE_ID}').api`);
 });
