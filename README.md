@@ -2,9 +2,13 @@
 
 ![Weaver of Walls](assets/media/cover.png)
 
+> **EN:** From a single line, a chamber takes shape. Join stone to stone, carve a doorway where paths meet, and weave corridors through the empty spaces. The hand of the architect turns a bare map into a place worth exploring.
+>
+> **PL:** Z pojedynczej linii rodzi się komnata. Połącz kamień z kamieniem, wytnij przejście tam, gdzie spotykają się drogi, i utkaj korytarze wśród pustych przestrzeni. Dłoń architekta przemienia pustą mapę w miejsce warte odkrycia.
+
 *Rooms, openings and levels for Foundry VTT: put up the walls of your maps fast and clean.*
 
-**Version:** 0.2.0 · **Target:** Foundry Virtual Tabletop V13–V14 (levels need V14) · **Status:** early development
+**Version:** 0.3.1 · **Target:** Foundry Virtual Tabletop V13–V14 (levels need V14) · **Status:** early development
 
 ## Installation
 
@@ -42,7 +46,7 @@ Tests use Node's built-in test runner and a minimal mock of Foundry; nothing nee
 
 ## Package images
 
-`assets/media/cover.png` and `icon.png` are rendered from `tools/media/cover.html` and `icon.html` with `node tools/media/build-media.cjs` (needs Playwright and Chromium).
+The current cover and icon in `assets/media/` are the canonical artwork. The old HTML renderer writes only to `tools/media/legacy-preview/`.
 
 ## License
 
