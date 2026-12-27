@@ -14,6 +14,12 @@
     "Guide": {
       "Title": "Weaver of Walls — przewodnik",
       "Tagline": "Pomieszczenia, otwory i poziomy dla Foundry VTT",
+      "Draft": {
+        "Label": "Arkusz z planem pomieszczeń, który możesz edytować",
+        "Hint": "Przeciągnij, żeby narysować pokój. Kliknij ścianę, żeby wyciąć drzwi.",
+        "Clear": "Czysty arkusz",
+        "Stamp": "Zatwierdzono"
+      },
       "WhatsNew": "Co nowego w wersji",
       "Earlier": "Wcześniejsze aktualizacje, których nie widziałeś",
       "Manual": "Instrukcja obsługi",

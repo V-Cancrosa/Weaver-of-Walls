@@ -14,6 +14,12 @@
     "Guide": {
       "Title": "Weaver of Walls — guide",
       "Tagline": "Rooms, openings and levels for Foundry VTT",
+      "Draft": {
+        "Label": "A drawing sheet with a floor plan you can edit",
+        "Hint": "Drag to draw a room. Click a wall to cut a door.",
+        "Clear": "Clean sheet",
+        "Stamp": "Approved"
+      },
       "WhatsNew": "What's new in version",
       "Earlier": "Earlier updates you haven't seen",
       "Manual": "User guide",

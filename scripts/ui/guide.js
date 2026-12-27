@@ -1,4 +1,5 @@
 import { LOG_PREFIX, MODULE_ID, MODULE_VERSION } from "../core/constants.js";
+import { mountDraft } from "./draft.js";
 
 const BASE = `modules/${MODULE_ID}/docs`;
 
@@ -59,24 +60,30 @@ export function renderGuideHTML({ changelog, guideHtml, lang, isGM, version, las
     const lines = entryLines(entry, lang, isGM);
     return lines.length ? `<ul>${lines.map(l => `<li>${l}</li>`).join("")}</ul>` : `<p class="wow-guide-quiet">${esc(t("WOW.Guide.NothingForPlayers"))}</p>`;
   };
+  const revision = entry => `<div class="wow-guide-rev"><p><b>${esc(entry.version)}</b><span class="wow-guide-date">${esc(entry.date ?? "")}</span></p>${list(entry)}</div>`;
   const latestHtml = latest
     ? `<section class="wow-guide-news">
         <h2><i class="fa-solid fa-star"></i> ${esc(t("WOW.Guide.WhatsNew"))} ${esc(latest.version)}</h2>
-        <p class="wow-guide-date">${esc(latest.date ?? "")}</p>
-        ${list(latest)}
+        ${revision(latest)}
         ${earlier.length ? `<details class="wow-guide-earlier"><summary>${esc(t("WOW.Guide.Earlier"))} (${earlier.length})</summary>
-          ${earlier.map(e => `<h3>${esc(e.version)} <span class="wow-guide-date">${esc(e.date ?? "")}</span></h3>${list(e)}`).join("")}
+          ${earlier.map(revision).join("")}
         </details>` : ""}
       </section>`
     : "";
   return `
-    <header class="wow-guide-header">
-      <div class="wow-guide-logo"><i class="fa-solid fa-trowel-bricks"></i></div>
-      <div>
-        <h1>Weaver of Walls</h1>
-        <p>${esc(t("WOW.Guide.Tagline"))} · v${esc(version)}</p>
+    <header class="wow-draft">
+      <canvas class="wow-draft-sheet" role="img" aria-label="${esc(t("WOW.Guide.Draft.Label"))}"></canvas>
+      <div class="wow-draft-title">
+        <h1>Weaver<br>of Walls</h1>
+        <p>${esc(t("WOW.Guide.Tagline"))}</p>
       </div>
-      <a class="wow-guide-link" href="https://github.com/V-Cancrosa/Weaver-of-Walls" target="_blank" rel="noopener"><i class="fa-brands fa-github"></i> GitHub</a>
+      <div class="wow-draft-block">
+        <p>${esc(t("WOW.Guide.Draft.Hint"))}</p>
+        <p><button type="button" data-wow-clear><i class="fa-solid fa-eraser"></i> ${esc(t("WOW.Guide.Draft.Clear"))}</button>
+        <span>v${esc(version)}</span>
+        <a href="https://github.com/V-Cancrosa/Weaver-of-Walls" target="_blank" rel="noopener"><i class="fa-brands fa-github"></i> GitHub</a></p>
+      </div>
+      <div class="wow-draft-stamp" aria-hidden="true">${esc(t("WOW.Guide.Draft.Stamp"))}</div>
     </header>
     ${latestHtml}
     <section class="wow-guide-manual">
@@ -125,6 +132,12 @@ export async function loadGuideContent(lang) {
   return { changelog, guideHtml };
 }
 
+/** Should animation be left out for this user? */
+function wantsLessMotion() {
+  if (globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return true;
+  try { return Boolean(game.settings.get("core", "photosensitiveMode")); } catch { return false; }
+}
+
 let GuideApp = null;
 
 /** The window class, built on first use so Foundry's ApplicationV2 is surely loaded. */
@@ -162,15 +175,36 @@ export function getGuideApp() {
         </footer>`;
     }
 
+    #draft = null;
+
     _replaceHTML(result, content) {
+      this.#draft?.destroy();
       // The scrolling happens in an inner element: Foundry's .window-content keeps its
       // own overflow rules, and a scroll container there fights with them.
       content.innerHTML = `<div class="wow-guide">${result}</div>`;
       finishGuideDOM(content.firstElementChild, { isGM: game.user.isGM });
-      content.querySelector("[data-wow-close]")?.addEventListener("click", () => this.close());
+      const root = content.firstElementChild;
+      const reduced = wantsLessMotion();
+      this.#draft = mountDraft(root.querySelector(".wow-draft-sheet"), { reduced });
+      root.querySelector("[data-wow-clear]")?.addEventListener("click", () => this.#draft.clear());
+      content.querySelector("[data-wow-close]")?.addEventListener("click", async () => {
+        // The plan gets its stamp before the sheet is put away.
+        if (!reduced) {
+          root.scrollTo?.({ top: 0, behavior: "instant" });
+          root.classList.add("wow-stamped");
+          await new Promise(done => setTimeout(done, 750));
+        }
+        this.close();
+      }, { once: true });
       content.querySelector("[data-wow-show-welcome]")?.addEventListener("change", event => {
         game.settings.set(MODULE_ID, "showWelcome", event.target.checked);
       });
+    }
+
+    _onClose(options) {
+      super._onClose?.(options);
+      this.#draft?.destroy();
+      this.#draft = null;
     }
   };
   return GuideApp;
