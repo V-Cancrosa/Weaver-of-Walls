@@ -1,5 +1,25 @@
 [
   {
+    "version": "0.3.3",
+    "date": "2026-12-27",
+    "pl": {
+      "gm": [
+        "Poprawka: skrzydła drzwi dwuskrzydłowych mają zawiasy po zewnętrznych stronach i otwierają się na tę samą stronę. Potrzebny Threshold 0.12.3 lub nowszy.",
+        "Drzwi dwuskrzydłowe już stojące na scenach poprawiają się raz, przy starcie świata.",
+        "Okno przewodnika ma wersję dla graczy: arkusz i krótka ciekawostka. Pełną instrukcję widzi tylko MG."
+      ],
+      "players": []
+    },
+    "en": {
+      "gm": [
+        "Fix: the leaves of double doors are hinged on their outer sides and open to the same side. Needs Threshold 0.12.3 or newer.",
+        "Double doors already on your scenes are fixed once, when the world loads.",
+        "The guide window has a player version: the sheet and a short curiosity. Only the GM sees the full manual."
+      ],
+      "players": []
+    }
+  },
+  {
     "version": "0.3.2",
     "date": "2026-12-27",
     "pl": {
