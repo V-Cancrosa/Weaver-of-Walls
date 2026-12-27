@@ -1,6 +1,7 @@
 import { MODULE_ID, SYNC_OPTION } from "../core/constants.js";
 import { planWalls } from "./wall-plan.js";
 import { thresholdAPI } from "../core/threshold-bridge.js";
+import { hangDoubleDoors } from "./leaves.js";
 import { pauseWatch } from "./watch-pause.js";
 import { getOpeningProfiles } from "../core/settings.js";
 
@@ -27,12 +28,22 @@ export async function rebuild(scene, { moved } = {}) {
   if (plan.update.length) await scene.updateEmbeddedDocuments("Wall", plan.update, options);
   const created = plan.create.length ? await scene.createEmbeddedDocuments("Wall", plan.create, options) : [];
   await applyProfiles(scene, plan, created);
+  await hangTouched(scene, plan, created);
   if (plan.lost.length) ui.notifications.warn(game.i18n.format("WOW.Room.OverrideLost", { n: plan.lost.length }));
   const wasLost = lostByScene.get(scene) ?? new Set();
   const fresh = plan.lostOpenings.filter(id => !wasLost.has(id));
   lostByScene.set(scene, new Set(plan.lostOpenings));
   if (fresh.length) ui.notifications.warn(game.i18n.format("WOW.Opening.Lost", { n: fresh.length }));
   return { created, plan };
+}
+
+/** Double doors that were just made, moved or given another profile get their leaves hung as a pair. */
+async function hangTouched(scene, plan, created) {
+  const moved = new Set(plan.update.filter(u => u.c).map(u => u._id));
+  const profile = `flags.${MODULE_ID}.wall.profile`;
+  const walls = [...created, ...plan.update.filter(u => u.c || profile in u).map(u => scene.walls.get(u._id))];
+  const openings = new Set(walls.map(w => w?.flags?.[MODULE_ID]?.wall?.opening).filter(Boolean));
+  if (openings.size) await hangDoubleDoors(scene, { openings, moved });
 }
 
 /**

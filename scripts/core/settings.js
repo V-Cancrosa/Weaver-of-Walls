@@ -32,6 +32,8 @@ export function registerSettings() {
     type: Object,
     default: {}
   });
+  // Were the double doors of older versions repaired in this world?
+  game.settings.register(MODULE_ID, "doubleDoorsHung", { scope: "world", config: false, type: Boolean, default: false });
   game.settings.register(MODULE_ID, "lastSeenVersion", {
     scope: "user",
     config: false,
