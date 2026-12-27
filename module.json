@@ -44,7 +44,8 @@
     "scripts/main.js"
   ],
   "styles": [
-    "styles/weaver.css"
+    "styles/weaver.css",
+    "styles/guide.css"
   ],
   "languages": [
     {
