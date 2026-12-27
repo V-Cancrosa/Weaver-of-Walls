@@ -5,6 +5,7 @@ import { registerSettings } from "./core/settings.js";
 import { getWeaverLayerClass } from "./canvas/weaver-layer.js";
 import { addControls } from "./canvas/controls.js";
 import { registerWallWatch } from "./rooms/wall-watch.js";
+import { repairDoubleDoors } from "./rooms/leaves.js";
 import { openRoomPanel } from "./ui/room-panel.js";
 import { openOpeningPanel } from "./ui/opening-panel.js";
 import { getOpeningProfiles, guessOpeningProfiles } from "./core/settings.js";
@@ -32,6 +33,7 @@ Hooks.once("ready", () => {
   whenThresholdReady(async api => {
     console.info(`${LOG_PREFIX} Threshold ${api.version ?? ""} detected: openings will use its barrier profiles.`);
     // First guess of which profile each opening kind gets, by profile names; the GM changes it in the palette.
+    await repairDoubleDoors();
     if (!game.user.isGM || !api.profiles?.list) return;
     const current = getOpeningProfiles();
     const guess = guessOpeningProfiles([...api.profiles.list()], current);

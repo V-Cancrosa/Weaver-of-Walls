@@ -67,6 +67,10 @@
 @keyframes wow-stamp { from { opacity: 0; scale: 2.4; } 60% { opacity: 0.8; } to { opacity: 1; scale: 1; } }
 @keyframes wow-thud { 30% { transform: translateY(3px); } 65% { transform: translateY(-1px); } }
 
+/* ---- A player's window: a note in the sheet's margin ---- */
+#weaver-of-walls-guide .wow-guide-lore p { margin: 0; font-size: 1.05rem; font-style: italic; line-height: 1.55; }
+#weaver-of-walls-guide .wow-guide-fresh :is(ul, li) { margin-block: 0.25rem; line-height: 1.5; }
+
 /* ---- News: the revision table ---- */
 #weaver-of-walls-guide .wow-guide-news > h2 { margin-bottom: 0.5rem; }
 #weaver-of-walls-guide .wow-guide-news > h2 i { display: none; }

@@ -48,10 +48,18 @@ export function entryLines(entry, lang, isGM) {
   return isGM ? [...(text.gm ?? [])] : [...(text.players ?? [])];
 }
 
+/** Is there anything new for this user? Everything for the GM; players only when an entry has lines for them. */
+export function hasNews(changelog, current, lastSeen, isGM) {
+  if (isGM || !lastSeen) return true;
+  const { latest, earlier } = entriesToShow(changelog, current, lastSeen);
+  return [latest, ...earlier].some(entry => entryLines(entry, "en", false).length > 0);
+}
+
 const esc = value => String(value ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 
 /**
- * The window's HTML. Changelog lines and the guide are the module's own files and may
+ * The window's HTML. The GM gets everything; a player gets the picture, a scrap of lore
+ * and the few things that concern them. Changelog lines and the guide are the module's own files and may
  * contain markup; everything else is escaped.
  */
 export function renderGuideHTML({ changelog, guideHtml, lang, isGM, version, lastSeen, t }) {
@@ -61,7 +69,9 @@ export function renderGuideHTML({ changelog, guideHtml, lang, isGM, version, las
     return lines.length ? `<ul>${lines.map(l => `<li>${l}</li>`).join("")}</ul>` : `<p class="wow-guide-quiet">${esc(t("WOW.Guide.NothingForPlayers"))}</p>`;
   };
   const revision = entry => `<div class="wow-guide-rev"><p><b>${esc(entry.version)}</b><span class="wow-guide-date">${esc(entry.date ?? "")}</span></p>${list(entry)}</div>`;
-  const latestHtml = latest
+  const news = isGM ? latest : null;
+  const forPlayers = isGM || !lastSeen ? [] : [latest, ...earlier].flatMap(entry => entryLines(entry, lang, false));
+  const latestHtml = news
     ? `<section class="wow-guide-news">
         <h2><i class="fa-solid fa-star"></i> ${esc(t("WOW.Guide.WhatsNew"))} ${esc(latest.version)}</h2>
         ${revision(latest)}
@@ -81,16 +91,18 @@ export function renderGuideHTML({ changelog, guideHtml, lang, isGM, version, las
         <p>${esc(t("WOW.Guide.Draft.Hint"))}</p>
         <p><button type="button" data-wow-clear><i class="fa-solid fa-eraser"></i> ${esc(t("WOW.Guide.Draft.Clear"))}</button>
         <span>v${esc(version)}</span>
-        <a href="https://github.com/V-Cancrosa/Weaver-of-Walls" target="_blank" rel="noopener"><i class="fa-brands fa-github"></i> GitHub</a></p>
+        ${isGM ? `<a href="https://github.com/V-Cancrosa/Weaver-of-Walls" target="_blank" rel="noopener"><i class="fa-brands fa-github"></i> GitHub</a>` : ""}</p>
       </div>
       <div class="wow-draft-stamp" aria-hidden="true">${esc(t("WOW.Guide.Draft.Stamp"))}</div>
     </header>
     ${latestHtml}
-    <section class="wow-guide-manual">
-      <h2 class="wow-guide-manual-title"><i class="fa-solid fa-book-open"></i> ${esc(t(isGM ? "WOW.Guide.Manual" : "WOW.Guide.PlayerManual"))}</h2>
+    ${isGM ? "" : `<section class="wow-guide-lore"><p>${esc(t("WOW.Guide.Lore"))}</p></section>`}
+    ${forPlayers.length ? `<section class="wow-guide-fresh"><h2>${esc(t("WOW.Guide.NewForYou"))}</h2><ul>${forPlayers.map(l => `<li>${l}</li>`).join("")}</ul></section>` : ""}
+    ${isGM ? `<section class="wow-guide-manual">
+      <h2 class="wow-guide-manual-title"><i class="fa-solid fa-book-open"></i> ${esc(t("WOW.Guide.Manual"))}</h2>
       <nav class="wow-guide-toc"></nav>
       <div class="wow-guide-body">${guideHtml}</div>
-    </section>`;
+    </section>` : ""}`;
 }
 
 /**
@@ -152,6 +164,13 @@ export function getGuideApp() {
       window: { title: "WOW.Guide.Title", icon: "fa-solid fa-trowel-bricks", resizable: true },
       position: { width: 720, height: Math.min(820, Math.round(window.innerHeight * 0.85)) }
     };
+
+    /** A player's window holds little, so it is only as tall as its content. */
+    _initializeApplicationOptions(options) {
+      const merged = super._initializeApplicationOptions(options);
+      if (!game.user?.isGM) merged.position = { ...merged.position, width: 600, height: "auto" };
+      return merged;
+    }
 
     async _prepareContext() {
       const lang = game.i18n.lang === "pl" ? "pl" : "en";
@@ -222,7 +241,13 @@ export async function maybeShowWelcome() {
     const lastSeen = game.settings.get(MODULE_ID, "lastSeenVersion") || null;
     const enabled = game.settings.get(MODULE_ID, "showWelcome");
     if (lastSeen !== MODULE_VERSION) await game.settings.set(MODULE_ID, "lastSeenVersion", MODULE_VERSION);
-    if (shouldShowWelcome(MODULE_VERSION, lastSeen, enabled)) await openGuide({ lastSeen });
+    if (!shouldShowWelcome(MODULE_VERSION, lastSeen, enabled)) return;
+    if (!game.user.isGM && lastSeen) {
+      // Players are not bothered with updates that change nothing for them.
+      const changelog = JSON.parse(await fetchText(`${BASE}/changelog.json`));
+      if (!hasNews(changelog, MODULE_VERSION, lastSeen, false)) return;
+    }
+    await openGuide({ lastSeen });
   } catch (err) {
     console.error(`${LOG_PREFIX} Could not open the welcome window.`, err);
   }
