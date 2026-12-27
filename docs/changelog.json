@@ -1,5 +1,21 @@
 [
   {
+    "version": "0.3.2",
+    "date": "2026-12-27",
+    "pl": {
+      "gm": [
+        "Nowe okno przewodnika: arkusz kreślarski, na którym rysujesz pokój i wycinasz drzwi na próbę. Bez zmian mechaniki."
+      ],
+      "players": []
+    },
+    "en": {
+      "gm": [
+        "New guide window: a drafting sheet where you can draw a room and cut a door to try it out. No changes to game mechanics."
+      ],
+      "players": []
+    }
+  },
+  {
     "version": "0.3.1",
     "date": "2026-12-22",
     "pl": {
