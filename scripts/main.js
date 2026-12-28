@@ -9,7 +9,7 @@ import { repairDoubleDoors } from "./rooms/leaves.js";
 import { openRoomPanel } from "./ui/room-panel.js";
 import { pruneDeletedLevels } from "./rooms/room-store.js";
 import { registerTransit, registerTransitBehavior } from "./levels/transit.js";
-import { pruneConnectors } from "./levels/connector-store.js";
+import { ensureTiles, pruneConnectors } from "./levels/connector-store.js";
 import { hasLevels } from "./rooms/rebuild.js";
 import { openOpeningPanel } from "./ui/opening-panel.js";
 import { getOpeningProfiles, guessOpeningProfiles } from "./core/settings.js";
@@ -36,6 +36,7 @@ Hooks.once("init", () => {
   // Another level viewed: the outlines (and the floor palette) follow.
   Hooks.on("canvasReady", () => {
     if (canvas.weaver?.active) canvas.weaver.refresh();
+    if (game.user.isGM && game.users?.activeGM?.isSelf && hasLevels()) ensureTiles(canvas.scene);
   });
   Hooks.on(`${MODULE_ID}.roomDoubleClick`, (scene, roomId) => openRoomPanel(scene, roomId));
   Hooks.on(`${MODULE_ID}.openingDoubleClick`, (scene, openingId) => openOpeningPanel(scene, openingId));

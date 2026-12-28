@@ -182,3 +182,46 @@ test("a deleted level takes its stairs with it", async () => {
   assert.deepEqual(scene.getFlag("weaver-of-walls", "connectors").map(c => c.id), ["s1"]);
   assert.equal(scene.regions.size, 2);
 });
+
+test("each end gets Weaver's texture, turned the way the stairs lead; ladders lie along the long side", async () => {
+  const { tileData, textureOf } = await import("../scripts/levels/connectors.js");
+  const up = tileData(stairs(), "from", 0);
+  assert.equal(up.texture.src, "modules/weaver-of-walls/assets/textures/stairs.svg");
+  assert.deepEqual([up.x, up.y, up.width, up.height, up.rotation, up.levels], [100, 100, 100, 300, 0, ["g"]]);
+  // East-going stairs 300 wide, 100 tall: laid out tall and turned a quarter round the centre (250, 150).
+  const east = tileData(stairs({ rect: [100, 100, 400, 200], dir: "e" }), "to", 10);
+  assert.deepEqual([east.x, east.y, east.width, east.height, east.rotation, east.elevation, east.levels], [200, 0, 100, 300, 90, 10, ["f"]]);
+  assert.equal(tileData(stairs({ dir: "s" }), "from").rotation, 180);
+  const ladder = stairs({ kind: "ladder", rect: [0, 0, 300, 100], dir: "n" });
+  assert.equal(tileData(ladder, "from").rotation, 90, "along the long side");
+  assert.match(textureOf(ladder, "to"), /hatch\.svg$/);
+  assert.match(textureOf(stairs({ kind: "trapdoor" }), "to"), /trapdoor\.svg$/);
+  assert.equal(textureOf(stairs({ texture: "maps/my-stairs.webp" }), "to"), "maps/my-stairs.webp", "the GM's own on both ends");
+});
+
+test("tiles follow the connectors: laid, kept, replaced when changed, dropped with them", async () => {
+  installFoundryMock();
+  const { syncTiles } = await import("../scripts/levels/connector-store.js");
+  const scene = new MockScene({ flags: { "weaver-of-walls": { connectors: [stairs()] } } });
+  scene.levels = new MockCollection([["g", { id: "g", elevation: { bottom: 0 } }], ["f", { id: "f", elevation: { bottom: 10 } }]]);
+  scene.tiles.set("mine", Object.assign({ id: "mine", flags: {} }));
+  assert.deepEqual(await syncTiles(scene), { created: 2, deleted: 0 });
+  assert.deepEqual([...scene.tiles].map(t => t.elevation ?? null).sort(), [0, 10, null]);
+  assert.deepEqual(await syncTiles(scene), { created: 0, deleted: 0 });
+  scene.flags["weaver-of-walls"].connectors[0].texture = "maps/x.webp";
+  assert.deepEqual(await syncTiles(scene), { created: 2, deleted: 2 });
+  scene.flags["weaver-of-walls"].connectors = [];
+  assert.deepEqual(await syncTiles(scene), { created: 0, deleted: 2 });
+  assert.ok(scene.tiles.has("mine"), "the GM's own tiles are left alone");
+});
+
+test("a room with no profile of its own takes the world's: walls and fences apart, none means none", async () => {
+  const { wallProfile } = await import("../scripts/rooms/wall-plan.js");
+  const profiles = { wall: "Kamień", fence: "Drewniany płot" };
+  assert.equal(wallProfile({ move: 20, sight: 20, threshold: null }, profiles), "Kamień");
+  assert.equal(wallProfile({ move: 20, sight: 0, threshold: null }, profiles), "Drewniany płot", "fences and railings");
+  assert.equal(wallProfile({ move: 20, sight: 20, threshold: "Cegła" }, profiles), "Cegła");
+  assert.equal(wallProfile({ move: 20, sight: 20, threshold: "none" }, profiles), null);
+  assert.equal(wallProfile({ move: 0, sight: 20, threshold: null }, profiles), null, "a window-like wall");
+  assert.equal(wallProfile({ move: 20, sight: 20, threshold: null }, {}), null, "old scenes: nothing changes");
+});

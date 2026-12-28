@@ -73,6 +73,7 @@ Dziennik projektu: ustalenia z rozmów, żeby nie ginęły między sesjami. Aktu
 | 0.4.0 | 2026-12-28 | Narzędzie Piętro (V14): nowy poziom nad/pod oglądanym z wysokością kondygnacji (świat: 3 m, scena może mieć własną; m/ft), nazwą i tłem; sugestia obrysu poziomu niżej (klik / przyjmij wszystkie, kopia bez otworów); usunięty poziom zabiera pokoje (cofalne). `scripts/levels/`. |
 | 0.4.1 | 2026-12-28 | Pokoje wielokondygnacyjne: silnik liczy kształty per poziom (`onLevel`, `computeShapes(rooms, clipper, level)`), te same odcinki tych samych pokoi scalane w jedną ścianę z wieloma `levels`; pustka na wyższych kondygnacjach, poręcz (ruch 20, reszta 0) między pustką a pokojem w niej (nie na obrysie pustki), `room.railing=false` wyłącza; otwór ma `level` (domyślnie najniższa kondygnacja); `visibility.levels` wyższych kondygnacji dostaje niższe; ściany zmieniają `levels` przy zmianie wysokości pokoju. Panel pokoju: kondygnacje, poręcz. |
 | 0.5.0 | 2026-12-28 | Przejścia (V14): `connectors` w flagach sceny (`{id, kind, rect, dir, from, to, seconds}`); narzędzie Przejście (paleta = też ustawienia zaznaczonego, Delete, Ctrl+Z przez wpis `connectors` w undo); dwa regiony na przejście z zachowaniem `weaver-of-walls.transit` (`documentTypes.RegionBehavior`, `socket: true`), `syncRegions` dorabia/usuwa; poręcz schodów to ukryty ciąg `connector:<id>` dokładany w `rebuild`; przebieg: `tokenMoveIn` → socket → aktywny MG trzyma token (flaga `transit`, blokada `preUpdateToken`), pasek u właściciela i MG (Przerwij), po czasie `level/x/y/elevation`, flaga `arrived` chroni przed powrotem; usunięty poziom zabiera przejścia. |
+| 0.5.1 | 2026-12-28 | Tekstury: `assets/textures/{stairs,ladder,hatch,trapdoor}.svg` (własne, wektorowe; katalog należy do czatu budowy), `tileData` (obrót wg `dir`, przy e/w kafel wysoki obrócony o 90°, drabina wzdłuż dłuższego boku), `syncTiles` obok `syncRegions`, `connector.texture` = własny obraz na oba końce, `ensureTiles` przy `canvasReady` (sceny z 0.5.0). Ściany: `wallProfile` — `room.wall.threshold` null → domyślny ze świata (`openingProfiles.wall` dla pełnych, `.fence` dla move>0 i sight 0), `"none"` = bez; bez zgadywania po nazwach (stare sceny bez zmian). Paleta Prostokąt/Wielokąt (tylko z Threshold) i Ciąg: dwa wybory profilu. |
 
 ## Lista kontrolna 0.2 (do sprawdzenia w Foundry przez autora — w środowisku Claude nie ma Foundry)
 
@@ -120,6 +121,24 @@ Projekt: `docs/superpowers/specs/2026-12-28-levels-0.4.md`. Domyślnie 3 m na ko
 - Pasek przejścia tylko u właściciela tokenu; MG widzi wszystkie i może przerwać.
 - Spec: `docs/superpowers/specs/2026-12-28-transits-0.5.md`.
 
+## Ustalenia 0.5.1 (2026-12-28, autor)
+
+- Wynik testów 0.5.0: przechodzi; brak tekstur schodów, ściany też mogłyby mieć.
+- Tekstury przejść: własne SVG Weavera + możliwość podmiany na własny obraz.
+- Tekstury ścian przez profile Threshold (bez własnego rysowania).
+- Tekstury jako 0.5.1, winda przesunięta na 0.5.2.
+
+## Lista kontrolna 0.5.1 (do sprawdzenia w Foundry V14 przez autora)
+
+1. Istniejące schody z 0.5.0: po otwarciu sceny mają kafel z teksturą na obu poziomach.
+2. Nowe schody przeciągnięte na wschód: stopnie obrócone, kafel pokrywa prostokąt; na górze ta sama tekstura (widok w dół).
+3. Drabina: na dole drabina, na górze otwór z drabiną; zapadnia: na górze klapa.
+4. Własny obraz z palety (zaznaczone przejście) → kafel się zmienia; wyczyszczenie pola → tekstura Weavera.
+5. Kafel nie zasłania tokenów (nie jest „nad głową”); jeśli zasłania, zanotować elevation poziomu.
+6. Z Threshold: profil ścian w palecie Prostokąta → ściany pokoi bez własnego profilu dostają teksturę; „Bez profilu” w pokoju → zostaje bez.
+7. Profil płotów → ciąg „płot” i poręcz strychu dostają go; pełne ściany nie.
+8. Bez Threshold: paleta Prostokąta się nie otwiera, nic się nie zmienia.
+
 ## Lista kontrolna 0.5.0 (do sprawdzenia w Foundry V14 przez autora)
 
 1. Narzędzie Przejście widoczne tylko na scenie z poziomami; paleta: Schody / Drabina / Zapadnia, czas.
@@ -165,4 +184,4 @@ Projekt: `docs/superpowers/specs/2026-12-28-levels-0.4.md`. Domyślnie 3 m na ko
 ## Następne kroki
 
 1. Silnik kształtów: **wbudowany ClipperLib Foundry** (decyzja 2026-12-05). Projekt: `docs/superpowers/specs/2026-12-05-weaver-of-walls-design.md` (zaakceptowany 2026-12-05).
-2. ~~0.2 pokoje~~ · ~~0.3 otwory i ciągi~~ (czeka na sprawdzenie w Foundry; cięcie zwykłych ścian w 0.3.4) · 0.4 poziomy (~~0.4.0 kreator pięter~~; ~~0.4.1 pokoje wielokondygnacyjne, pustka, poręcze~~; czeka na sprawdzenie w Foundry) · 0.5 przejścia (~~0.5.0 schody, drabina, zapadnia~~; 0.5.1 winda; czeka na sprawdzenie w Foundry) · 0.6 kształty.
+2. ~~0.2 pokoje~~ · ~~0.3 otwory i ciągi~~ (czeka na sprawdzenie w Foundry; cięcie zwykłych ścian w 0.3.4) · 0.4 poziomy (~~0.4.0 kreator pięter~~; ~~0.4.1 pokoje wielokondygnacyjne, pustka, poręcze~~; czeka na sprawdzenie w Foundry) · 0.5 przejścia (~~0.5.0 schody, drabina, zapadnia~~ — sprawdzone; ~~0.5.1 tekstury schodów i ścian~~; 0.5.2 winda) · 0.6 kształty.

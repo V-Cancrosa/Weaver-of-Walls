@@ -2,7 +2,7 @@ import { LOG_PREFIX, MODULE_ID, SYNC_OPTION } from "../core/constants.js";
 import { enqueue } from "../rooms/queue.js";
 import { rebuild } from "../rooms/rebuild.js";
 import { pushConnectorUndo } from "../rooms/undo.js";
-import { TRANSIT_SECONDS } from "./connectors.js";
+import { tileData, TRANSIT_SECONDS } from "./connectors.js";
 
 /**
  * Connectors (stairs, ladders, trapdoors) live in the scene's flags; each has a Region at both
@@ -55,6 +55,35 @@ export async function syncRegions(scene, { label = id => id } = {}) {
   return { created: missing.length, deleted: stale.length };
 }
 
+/** What makes a tile right for its end: compared to find the ones to replace. */
+const tileSig = t => JSON.stringify([t.texture?.src, t.x, t.y, t.width, t.height, t.rotation, [...(t.levels ?? [])]]);
+
+/** Lay the missing tiles under the connectors' ends, drop stale ones (Weaver's tiles only). */
+export async function syncTiles(scene) {
+  const levelBottom = id => Number(scene.levels?.get?.(id)?.elevation?.bottom) || 0;
+  const want = new Map();
+  for (const c of getConnectors(scene)) {
+    for (const end of ["from", "to"]) {
+      const data = tileData(c, end, levelBottom(end === "from" ? c.from : c.to));
+      if (data) want.set(`${c.id}:${end}`, data);
+    }
+  }
+  const stale = [];
+  const have = new Set();
+  for (const tile of Array.from(scene.tiles ?? [])) {
+    const flag = tile.flags?.[MODULE_ID]?.connector;
+    if (!flag) continue;
+    const key = `${flag.id}:${flag.end}`;
+    const data = want.get(key);
+    if (data && !have.has(key) && tileSig(tile) === tileSig(data)) have.add(key);
+    else stale.push(tile.id);
+  }
+  const missing = [...want].filter(([key]) => !have.has(key)).map(([, data]) => data);
+  if (stale.length) await scene.deleteEmbeddedDocuments("Tile", stale, { [SYNC_OPTION]: true });
+  if (missing.length) await scene.createEmbeddedDocuments("Tile", missing, { [SYNC_OPTION]: true });
+  return { created: missing.length, deleted: stale.length };
+}
+
 const regionLabel = (c, end) => {
   const kind = game.i18n.localize(`WOW.Transit.Kind.${c.kind}`);
   return `${kind} ${game.i18n.localize(end === "from" ? "WOW.Transit.Bottom" : "WOW.Transit.Top")}`;
@@ -80,6 +109,11 @@ export async function applyConnectors(scene) {
   } catch (err) {
     console.error(`${LOG_PREFIX} The regions of the stairs could not be updated.`, err);
   }
+  try {
+    await syncTiles(scene);
+  } catch (err) {
+    console.error(`${LOG_PREFIX} The textures of the stairs could not be updated.`, err);
+  }
   await rebuild(scene);
 }
 
@@ -87,10 +121,11 @@ export async function applyConnectors(scene) {
  * A new connector from the lower level `from` to the level above, `to`.
  * @returns {Promise<object|null>}
  */
-export async function addConnector(scene, { kind, rect, dir, from, to, seconds }) {
+export async function addConnector(scene, { kind, rect, dir, from, to, seconds, texture }) {
   let added = null;
   await operate(scene, list => {
     added = { id: foundry.utils.randomID(), kind, rect, dir, from, to, seconds: Number(seconds ?? TRANSIT_SECONDS[kind]) };
+    if (texture) added.texture = texture;
     return [...list, added];
   });
   return added;
@@ -124,4 +159,10 @@ export function pruneConnectors(scene) {
     await applyConnectors(scene);
     return list.length - kept.length;
   });
+}
+
+/** Scenes from 0.5.0 had no textures under their transits: lay them when the GM opens the scene. */
+export function ensureTiles(scene) {
+  if (!scene || !getConnectors(scene).length) return null;
+  return enqueue(scene, () => syncTiles(scene)).catch(err => console.error(`${LOG_PREFIX} The textures of the stairs could not be laid.`, err));
 }

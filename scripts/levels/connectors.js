@@ -93,3 +93,47 @@ export function transitPlan(connector, end, token, gridSize) {
   const seconds = Number(connector.seconds ?? TRANSIT_SECONDS[connector.kind] ?? 3);
   return { level, x, y, seconds, up, arriveAt: up ? "to" : "from" };
 }
+
+/** The textures Weaver ships, drawn with the top of the stairs (or ladder) to the north. */
+export const TEXTURE_DIR = "modules/weaver-of-walls/assets/textures";
+export const CONNECTOR_TEXTURES = Object.freeze({
+  stairs: Object.freeze({ from: "stairs.svg", to: "stairs.svg" }),
+  ladder: Object.freeze({ from: "ladder.svg", to: "hatch.svg" }),
+  trapdoor: Object.freeze({ from: "ladder.svg", to: "trapdoor.svg" })
+});
+const ROTATION = { n: 0, e: 90, s: 180, w: 270 };
+
+/** The image at one end: the GM's own (both ends), else Weaver's for the kind. */
+export function textureOf(connector, end) {
+  if (connector.texture) return connector.texture;
+  const file = CONNECTOR_TEXTURES[connector.kind]?.[end];
+  return file ? `${TEXTURE_DIR}/${file}` : null;
+}
+
+/**
+ * The Tile under one end of a connector. Turned toward `dir`: for east and west the tile is laid
+ * out tall and rotated a quarter, so that once turned it covers the rectangle exactly.
+ * Ladders have no direction; they lie along the rectangle's longer side.
+ */
+export function tileData(connector, end, elevation = 0) {
+  const src = textureOf(connector, end);
+  if (!src) return null;
+  const [x0, y0, x1, y1] = connector.rect;
+  const [w, h] = [x1 - x0, y1 - y0];
+  const dir = connector.kind === "stairs" ? connector.dir : w > h ? "e" : "n";
+  const rotation = ROTATION[dir] ?? 0;
+  const quarter = rotation % 180 !== 0;
+  const [tw, th] = quarter ? [h, w] : [w, h];
+  const [cx, cy] = [(x0 + x1) / 2, (y0 + y1) / 2];
+  return {
+    texture: { src },
+    x: Math.round(cx - tw / 2),
+    y: Math.round(cy - th / 2),
+    width: tw,
+    height: th,
+    rotation,
+    elevation,
+    levels: [end === "from" ? connector.from : connector.to],
+    flags: { "weaver-of-walls": { connector: { id: connector.id, end } } }
+  };
+}

@@ -28,6 +28,20 @@ function onOutline(points, a, b) {
   return false;
 }
 
+/**
+ * The Threshold profile a wall gets: its room's own choice; with none chosen (null), the world's
+ * default for full walls ("wall") or for walls you see through, fences and railings ("fence");
+ * "none" means no profile.
+ */
+export function wallProfile(settings, profiles = {}) {
+  const own = settings.threshold;
+  if (own === "none") return null;
+  if (own) return own;
+  const full = settings.move > 0 && settings.sight > 0;
+  const fence = settings.move > 0 && !settings.sight;
+  return (full ? profiles?.wall : fence ? profiles?.fence : null) ?? null;
+}
+
 /** The segments of one level, keyed per level, with the level's openings cut in. */
 function levelSegments(rooms, level, byId, clipper, opts) {
   const group = rooms.filter(r => onLevel(r, level));
@@ -46,6 +60,7 @@ function levelSegments(rooms, level, byId, clipper, opts) {
     const floors = owners.filter(r => !isVoidOn(r, level));
     const inside = voids.length && !voids.some(v => onOutline(v.source.points, seg.a, seg.b));
     if (inside && floors.length && floors.some(f => f.railing !== false)) settings = { ...DEFAULT_WALL, ...RAILING, door: 0 };
+    settings.threshold = wallProfile(settings, opts.openingProfiles);
     flat.set(key, { key, c: [...seg.a, ...seg.b], rooms: seg.owners, levels: level ? [level] : [], settings });
   }
   // Each opening sits on one level: where it was put, else its room's lowest storey.
