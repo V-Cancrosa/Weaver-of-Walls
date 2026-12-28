@@ -1,5 +1,25 @@
 [
   {
+    "version": "0.4.0",
+    "date": "2026-12-28",
+    "pl": {
+      "gm": [
+        "Nowe narzędzie Piętro (Foundry V14): nowy poziom nad oglądanym albo piwnica pod nim, z wysokością kondygnacji (domyślnie 3 m, na scenach w stopach 10 ft), nazwą i tłem.",
+        "Na nowym poziomie pokoje poziomu niżej widać blado: klik przyjmuje pokój (obrys, nazwa, ustawienia ścian, bez otworów), „Przyjmij wszystkie” bierze resztę.",
+        "Poziom usunięty w Foundry zabiera swoje pokoje; Ctrl+Z je przywraca. Domyślna wysokość kondygnacji jest w ustawieniach modułu."
+      ],
+      "players": []
+    },
+    "en": {
+      "gm": [
+        "New Floor tool (Foundry V14): a new level on top of the viewed one or a cellar under it, with a storey height (3 m by default, 10 ft on scenes in feet), a name and a background.",
+        "On the new level the rooms of the level below are faint: a click takes a room over (outline, name, wall settings, no openings), “Take over all” takes the rest.",
+        "A level deleted in Foundry takes its rooms with it; Ctrl+Z brings them back. The default storey height is in the module settings."
+      ],
+      "players": []
+    }
+  },
+  {
     "version": "0.3.4",
     "date": "2026-12-28",
     "pl": {

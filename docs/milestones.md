@@ -70,6 +70,7 @@ Dziennik projektu: ustalenia z rozmów, żeby nie ginęły między sesjami. Aktu
 | 0.3.2 | 2026-12-27 | (wątek projektu) Nowe okno przewodnika: arkusz kreślarski do rysowania na próbę (`scripts/ui/draft.js`, `styles/guide.css`). Bez zmian mechaniki. |
 | 0.3.3 | 2026-12-27 | (wątek projektu; wpis dopisał czat budowy) Skrzydła drzwi dwuskrzydłowych wieszane lustrzanie (`scripts/rooms/leaves.js`, Threshold ≥ 0.12.3), jednorazowa naprawa starych drzwi; przewodnik w wersji dla graczy. **Zmienia mechanikę** w obszarze czatu budowy. |
 | 0.3.4 | 2026-12-28 | Cięcie zwykłych ścian Foundry narzędziem Otwór (`scripts/rooms/wall-cut.js`): jednorazowe, przez odcinki w jednej linii, profil Threshold z palety, dwa skrzydła wieszane parą (`hangPair`), cofanie Ctrl+Z (wpis cofania typu „ściany”). |
+| 0.4.0 | 2026-12-28 | Narzędzie Piętro (V14): nowy poziom nad/pod oglądanym z wysokością kondygnacji (świat: 3 m, scena może mieć własną; m/ft), nazwą i tłem; sugestia obrysu poziomu niżej (klik / przyjmij wszystkie, kopia bez otworów); usunięty poziom zabiera pokoje (cofalne). `scripts/levels/`. |
 
 ## Lista kontrolna 0.2 (do sprawdzenia w Foundry przez autora — w środowisku Claude nie ma Foundry)
 
@@ -106,6 +107,19 @@ Mapa testowa autora do sprawdzania kolejnych wersji: prostokątna drewniana stod
 | drabina | przejście (trwa kilka sekund) | 0.5 |
 | dziura w dachu ze światłem | światła automatyczne | później |
 
+## Ustalenia 0.4 (2026-12-28)
+
+Projekt: `docs/superpowers/specs/2026-12-28-levels-0.4.md`. Domyślnie 3 m na kondygnację; dwa wydania (0.4.0 kreator pięter + sugestia obrysu, 0.4.1 pokoje wielokondygnacyjne/pustka/poręcze); pokój z sugestii kopiowany bez otworów.
+
+## Lista kontrolna 0.4.0 (do sprawdzenia w Foundry V14 przez autora)
+
+1. Narzędzie Piętro widać tylko na V14; otwiera paletę, zmiana narzędzia ją zamyka.
+2. Zestaw 3 m na scenie w stopach pokazuje ≈ 10 ft; „Piętro wyżej” tworzy poziom 10 ft nad oglądanym i przełącza widok.
+3. Nazwa i tło (wybór pliku) trafiają do nowego poziomu; „Piwnica niżej” tworzy poziom pod oglądanym.
+4. Na nowym piętrze stodoły widać blado pokoje parteru; klik w stodołę przyjmuje ją (ściany na piętrze, bez bramy); „Przyjmij wszystkie” bierze resztę.
+5. Usunięcie poziomu w Foundry usuwa jego pokoje i ściany; Ctrl+Z (warstwa Weavera) przywraca pokoje.
+6. Na V13 nic się nie zmieniło (brak narzędzia, pokoje działają).
+
 ## Lista kontrolna 0.3 (do sprawdzenia w Foundry przez autora)
 
 1. Narzędzie Otwór otwiera paletę; zmiana narzędzia ją zamyka.
@@ -122,4 +136,4 @@ Mapa testowa autora do sprawdzania kolejnych wersji: prostokątna drewniana stod
 ## Następne kroki
 
 1. Silnik kształtów: **wbudowany ClipperLib Foundry** (decyzja 2026-12-05). Projekt: `docs/superpowers/specs/2026-12-05-weaver-of-walls-design.md` (zaakceptowany 2026-12-05).
-2. ~~0.2 pokoje~~ · ~~0.3 otwory i ciągi~~ (czeka na sprawdzenie w Foundry; cięcie zwykłych ścian w 0.3.4) · 0.4 poziomy · 0.5 przejścia (schody/windy, przejście trwa) · 0.6 kształty.
+2. ~~0.2 pokoje~~ · ~~0.3 otwory i ciągi~~ (czeka na sprawdzenie w Foundry; cięcie zwykłych ścian w 0.3.4) · 0.4 poziomy (0.4.0 kreator pięter; 0.4.1 pokoje wielokondygnacyjne, pustka, poręcze) · 0.5 przejścia (schody/windy, przejście trwa) · 0.6 kształty.
