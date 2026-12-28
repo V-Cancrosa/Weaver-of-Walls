@@ -136,3 +136,10 @@ export function lookDownChanges(rooms, levels) {
   }
   return changes;
 }
+
+/** The level right above this one, or null. */
+export function levelAbove(levels, id) {
+  const up = levelsUpward(levels);
+  const i = up.findIndex(l => l.id === id);
+  return i >= 0 ? (up[i + 1] ?? null) : null;
+}

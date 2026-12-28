@@ -47,7 +47,8 @@
       "Edit": "Wybierz pokój lub ciąg ścian (przeciągnij, by przesunąć; przeciągnij punkt, by zmienić kształt; Delete usuwa; dwuklik: ustawienia)",
       "Chain": "Ciąg ścian (klikaj punkty; Enter, prawy przycisk lub dwuklik kończy; Esc anuluje)",
       "Opening": "Otwór (klik w ścianę wstawia; klik zaznacza, przeciągnięcie przesuwa; Delete usuwa; dwuklik: ustawienia)",
-      "Floor": "Piętro (nowy poziom, przyjmij pokoje z poziomu niżej)"
+      "Floor": "Piętro (nowy poziom, przyjmij pokoje z poziomu niżej)",
+      "Transit": "Przejście: schody, drabina, zapadnia na poziom wyżej"
     },
     "RoomPanel": {
       "Title": "Pokój",
@@ -108,7 +109,8 @@
         "fence": "Płot",
         "low": "Niski murek"
       },
-      "FloorHint": "Nowy poziom stawia się nad oglądanym (piwnica pod nim) i od razu go pokazuje. Pokoje poziomu niżej widać blado: klik przyjmuje pokój (bez otworów)."
+      "FloorHint": "Nowy poziom stawia się nad oglądanym (piwnica pod nim) i od razu go pokazuje. Pokoje poziomu niżej widać blado: klik przyjmuje pokój (bez otworów).",
+      "TransitHint": "Przeciągnij prostokąt na oglądanym poziomie; schody prowadzą w stronę przeciągnięcia (strzałka). Klik zaznacza przejście, Delete je usuwa."
     },
     "Floor": {
       "Height": "Wysokość kondygnacji",
@@ -123,6 +125,42 @@
       "SceneUnits": "jedn. sceny",
       "Failed": "Nie udało się utworzyć poziomu.",
       "RoomsRemoved": "Usunięty poziom zabrał {n} pokoi (Ctrl+Z na warstwie Weavera przywraca)."
+    },
+    "Transit": {
+      "Kind": {
+        "stairs": "Schody",
+        "ladder": "Drabina",
+        "trapdoor": "Zapadnia"
+      },
+      "Seconds": "Czas przejścia (s)",
+      "Selected": "Zaznaczone przejście",
+      "Delete": "Usuń przejście",
+      "NoLevelAbove": "Nad tym poziomem nie ma piętra. Dodaj je narzędziem Piętro.",
+      "Bottom": "(dół)",
+      "Top": "(góra)",
+      "NoGM": "Przejście wymaga zalogowanego MG.",
+      "OnTheWay": "Token jest w drodze na inny poziom.",
+      "Stop": "Przerwij",
+      "Going": {
+        "stairs": {
+          "up": "Wchodzisz po schodach…",
+          "down": "Schodzisz po schodach…"
+        },
+        "ladder": {
+          "up": "Wspinasz się po drabinie…",
+          "down": "Schodzisz po drabinie…"
+        },
+        "trapdoor": {
+          "up": "Wychodzisz przez zapadnię…",
+          "down": "Schodzisz przez zapadnię…"
+        }
+      },
+      "Removed": "Usunięto przejścia prowadzące na usunięty poziom: {n}."
+    }
+  },
+  "TYPES": {
+    "RegionBehavior": {
+      "weaver-of-walls.transit": "Przejście Weavera (schody, drabina)"
     }
   }
 }

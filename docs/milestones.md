@@ -72,6 +72,7 @@ Dziennik projektu: ustalenia z rozmów, żeby nie ginęły między sesjami. Aktu
 | 0.3.4 | 2026-12-28 | Cięcie zwykłych ścian Foundry narzędziem Otwór (`scripts/rooms/wall-cut.js`): jednorazowe, przez odcinki w jednej linii, profil Threshold z palety, dwa skrzydła wieszane parą (`hangPair`), cofanie Ctrl+Z (wpis cofania typu „ściany”). |
 | 0.4.0 | 2026-12-28 | Narzędzie Piętro (V14): nowy poziom nad/pod oglądanym z wysokością kondygnacji (świat: 3 m, scena może mieć własną; m/ft), nazwą i tłem; sugestia obrysu poziomu niżej (klik / przyjmij wszystkie, kopia bez otworów); usunięty poziom zabiera pokoje (cofalne). `scripts/levels/`. |
 | 0.4.1 | 2026-12-28 | Pokoje wielokondygnacyjne: silnik liczy kształty per poziom (`onLevel`, `computeShapes(rooms, clipper, level)`), te same odcinki tych samych pokoi scalane w jedną ścianę z wieloma `levels`; pustka na wyższych kondygnacjach, poręcz (ruch 20, reszta 0) między pustką a pokojem w niej (nie na obrysie pustki), `room.railing=false` wyłącza; otwór ma `level` (domyślnie najniższa kondygnacja); `visibility.levels` wyższych kondygnacji dostaje niższe; ściany zmieniają `levels` przy zmianie wysokości pokoju. Panel pokoju: kondygnacje, poręcz. |
+| 0.5.0 | 2026-12-28 | Przejścia (V14): `connectors` w flagach sceny (`{id, kind, rect, dir, from, to, seconds}`); narzędzie Przejście (paleta = też ustawienia zaznaczonego, Delete, Ctrl+Z przez wpis `connectors` w undo); dwa regiony na przejście z zachowaniem `weaver-of-walls.transit` (`documentTypes.RegionBehavior`, `socket: true`), `syncRegions` dorabia/usuwa; poręcz schodów to ukryty ciąg `connector:<id>` dokładany w `rebuild`; przebieg: `tokenMoveIn` → socket → aktywny MG trzyma token (flaga `transit`, blokada `preUpdateToken`), pasek u właściciela i MG (Przerwij), po czasie `level/x/y/elevation`, flaga `arrived` chroni przed powrotem; usunięty poziom zabiera przejścia. |
 
 ## Lista kontrolna 0.2 (do sprawdzenia w Foundry przez autora — w środowisku Claude nie ma Foundry)
 
@@ -112,6 +113,24 @@ Mapa testowa autora do sprawdzania kolejnych wersji: prostokątna drewniana stod
 
 Projekt: `docs/superpowers/specs/2026-12-28-levels-0.4.md`. Domyślnie 3 m na kondygnację; dwa wydania (0.4.0 kreator pięter + sugestia obrysu, 0.4.1 pokoje wielokondygnacyjne/pustka/poręcze); pokój z sugestii kopiowany bez otworów.
 
+## Ustalenia 0.5 (2026-12-28, autor)
+
+- Dwa wydania: 0.5.0 schody, drabina, zapadnia (2 poziomy, automatycznie); 0.5.1 winda (wiele poziomów, wybór piętra, szyb z drzwiami).
+- Schody prowadzą na drugi koniec prostokąta (kierunek przeciągnięcia); drabina i zapadnia — to samo miejsce.
+- Pasek przejścia tylko u właściciela tokenu; MG widzi wszystkie i może przerwać.
+- Spec: `docs/superpowers/specs/2026-12-28-transits-0.5.md`.
+
+## Lista kontrolna 0.5.0 (do sprawdzenia w Foundry V14 przez autora)
+
+1. Narzędzie Przejście widoczne tylko na scenie z poziomami; paleta: Schody / Drabina / Zapadnia, czas.
+2. Stodoła: drabina w hali na parterze → dwa regiony (parter, poddasze) w liście regionów, z zachowaniem „Przejście Weavera”.
+3. Gracz wchodzi tokenem w drabinę → pasek „Wspinasz się po drabinie… 4 s” tylko u niego, MG ma pasek z „Przerwij”; ruch gracza w tym czasie odrzucony; po 4 s token na poddaszu w tym samym miejscu, widok gracza na poddaszu.
+4. Token na poddaszu nie wraca od razu; zejście z regionu i wejście ponownie → w dół.
+5. Schody przeciągnięte z południa na północ → na poddaszu poręcz z trzech stron (otwarta od północy); wejście na dole → wyjście przy północnym końcu na górze.
+6. „Przerwij” u MG → token zostaje na parterze, może się ruszać.
+7. Bez MG → komunikat „Przejście wymaga zalogowanego MG”, token stoi.
+8. Delete na zaznaczonym przejściu → znikają regiony i poręcz; Ctrl+Z → wracają. Usunięcie poddasza w Foundry → przejścia znikają.
+
 ## Lista kontrolna 0.4.1 (do sprawdzenia w Foundry V14 przez autora)
 
 1. Stodoła: dwuklik → Wysokość 2 → ściany stodoły widoczne na parterze i poddaszu (jedna ściana na oba poziomy), brama tylko na parterze.
@@ -146,4 +165,4 @@ Projekt: `docs/superpowers/specs/2026-12-28-levels-0.4.md`. Domyślnie 3 m na ko
 ## Następne kroki
 
 1. Silnik kształtów: **wbudowany ClipperLib Foundry** (decyzja 2026-12-05). Projekt: `docs/superpowers/specs/2026-12-05-weaver-of-walls-design.md` (zaakceptowany 2026-12-05).
-2. ~~0.2 pokoje~~ · ~~0.3 otwory i ciągi~~ (czeka na sprawdzenie w Foundry; cięcie zwykłych ścian w 0.3.4) · 0.4 poziomy (~~0.4.0 kreator pięter~~; ~~0.4.1 pokoje wielokondygnacyjne, pustka, poręcze~~; czeka na sprawdzenie w Foundry) · 0.5 przejścia (schody/windy, przejście trwa) · 0.6 kształty.
+2. ~~0.2 pokoje~~ · ~~0.3 otwory i ciągi~~ (czeka na sprawdzenie w Foundry; cięcie zwykłych ścian w 0.3.4) · 0.4 poziomy (~~0.4.0 kreator pięter~~; ~~0.4.1 pokoje wielokondygnacyjne, pustka, poręcze~~; czeka na sprawdzenie w Foundry) · 0.5 przejścia (~~0.5.0 schody, drabina, zapadnia~~; 0.5.1 winda; czeka na sprawdzenie w Foundry) · 0.6 kształty.

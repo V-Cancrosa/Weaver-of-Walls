@@ -83,6 +83,7 @@ export class MockScene {
     this.flags = structuredClone(flags);
     this.walls = new MockCollection(walls.map(w => new MockWall(w)).map(w => [w.id, w]));
     for (const w of this.walls.values()) w.parent = this;
+    this.regions = new MockCollection();
     this.calls = [];
   }
   getFlag(scope, key) { return this.flags[scope]?.[key]; }
@@ -100,6 +101,11 @@ export class MockScene {
   async createEmbeddedDocuments(type, data, options = {}) {
     await this.#wait();
     this.calls.push({ op: "create", type, options });
+    if (type === "Region") {
+      const made = data.map(d => Object.assign(new MockWall(d), { parent: this }));
+      for (const r of made) this.regions.set(r.id, r);
+      return made;
+    }
     const made = data.map(d => new MockWall(d));
     for (const w of made) w.parent = this;
     for (const w of made) this.walls.set(w.id, w);
@@ -116,6 +122,10 @@ export class MockScene {
   async deleteEmbeddedDocuments(type, ids, options = {}) {
     await this.#wait();
     this.calls.push({ op: "delete", type, options });
+    if (type === "Region") {
+      for (const id of ids) this.regions.delete(id);
+      return ids;
+    }
     const gone = ids.map(id => this.walls.get(id));
     for (const id of ids) {
       if (!this.walls.has(id)) throw new Error(`Wall ${id} does not exist`);
