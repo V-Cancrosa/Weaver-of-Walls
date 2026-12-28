@@ -1,5 +1,21 @@
 [
   {
+    "version": "0.5.2",
+    "date": "2026-12-28",
+    "pl": {
+      "gm": [
+        "Poprawka: kafle pod schodami, drabiną i zapadnią leżały przesunięte o pół rozmiaru w lewo i w górę (V14 ustawia kafel po środku, nie po rogu). Kafle z 0.5.1 poprawią się same przy otwarciu sceny."
+      ],
+      "players": []
+    },
+    "en": {
+      "gm": [
+        "Fix: the tiles under stairs, ladders and trapdoors lay half their size up and to the left (V14 places a tile by its centre, not its corner). Tiles from 0.5.1 put themselves right when the scene is opened."
+      ],
+      "players": []
+    }
+  },
+  {
     "version": "0.5.1",
     "date": "2026-12-28",
     "pl": {
