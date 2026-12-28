@@ -5,6 +5,7 @@ import { computeShapes, isChain } from "./layout.js";
 import { rebuild } from "./rebuild.js";
 import { pushUndo } from "./undo.js";
 import { enqueue } from "./queue.js";
+import { copyRoom, pruneLevels } from "../levels/floors.js";
 
 /**
  * Rooms live in the scene's flags as an array (an array update replaces it whole). Every
@@ -210,4 +211,34 @@ export function findOpening(rooms, openingId) {
     if (opening) return { room, opening };
   }
   return null;
+}
+
+/**
+ * Copy rooms onto another level (the floor tool's suggestion): same outline, name and wall
+ * settings, no openings; each copy wraps around what is already there, in the original order.
+ * @returns {Promise<object[]>} the copies
+ */
+export async function copyRoomsToLevel(scene, roomIds, levelId) {
+  let made = [];
+  await operate(scene, rooms => {
+    const wanted = rooms.filter(r => roomIds.includes(r.id)).sort((a, b) => a.order - b.order);
+    if (!wanted.length) return null;
+    let order = nextOrder(rooms);
+    made = wanted.map(r => copyRoom(r, levelId, { id: foundry.utils.randomID(), order: order++ }));
+    return [...rooms, ...made];
+  });
+  return made;
+}
+
+/** After levels were deleted: rooms lose them, rooms left with none go (one undo step). */
+export async function pruneDeletedLevels(scene) {
+  let removed = [];
+  await operate(scene, rooms => {
+    const live = Array.from(scene.levels ?? [], l => l.id);
+    const result = pruneLevels(rooms, live);
+    if (JSON.stringify(result.rooms) === JSON.stringify(rooms)) return null;
+    removed = result.removed;
+    return result.rooms;
+  });
+  return removed;
 }

@@ -40,7 +40,7 @@ export function installFoundryMock({ isGM = true, modules = {} } = {}) {
 }
 
 /** A Foundry Collection: a Map that iterates its values. */
-class MockCollection extends Map {
+export class MockCollection extends Map {
   [Symbol.iterator]() { return this.values(); }
 }
 

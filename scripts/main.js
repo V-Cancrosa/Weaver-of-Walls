@@ -7,6 +7,7 @@ import { addControls } from "./canvas/controls.js";
 import { registerWallWatch } from "./rooms/wall-watch.js";
 import { repairDoubleDoors } from "./rooms/leaves.js";
 import { openRoomPanel } from "./ui/room-panel.js";
+import { pruneDeletedLevels } from "./rooms/room-store.js";
 import { openOpeningPanel } from "./ui/opening-panel.js";
 import { getOpeningProfiles, guessOpeningProfiles } from "./core/settings.js";
 
@@ -19,6 +20,16 @@ Hooks.once("init", () => {
     if (scene === canvas.scene && canvas.weaver?.active) canvas.weaver.refresh();
   });
   registerWallWatch();
+  // A level deleted in Foundry takes its rooms along (one undo step), on the deleting GM's client.
+  Hooks.on("deleteLevel", async (level, options, userId) => {
+    if (userId !== game.user.id || !game.user.isGM || !level.parent) return;
+    const removed = await pruneDeletedLevels(level.parent);
+    if (removed.length) ui.notifications.info(game.i18n.format("WOW.Floor.RoomsRemoved", { n: removed.length }));
+  });
+  // Another level viewed: the outlines (and the floor palette) follow.
+  Hooks.on("canvasReady", () => {
+    if (canvas.weaver?.active) canvas.weaver.refresh();
+  });
   Hooks.on(`${MODULE_ID}.roomDoubleClick`, (scene, roomId) => openRoomPanel(scene, roomId));
   Hooks.on(`${MODULE_ID}.openingDoubleClick`, (scene, openingId) => openOpeningPanel(scene, openingId));
   console.info(`${LOG_PREFIX} Initializing Weaver of Walls ${MODULE_VERSION}.`);

@@ -1,6 +1,8 @@
 import { CHAIN_PRESETS, MODULE_ID, OPENING_KINDS, OPENING_WIDTHS } from "../core/constants.js";
 import { thresholdAPI } from "../core/threshold-bridge.js";
 import { getOpeningProfiles } from "../core/settings.js";
+import { FLOOR_PRESETS, toSceneUnits, unitSystem as unitSystemOf } from "../levels/floors.js";
+import { createFloor, floorHeight, nextFloorName, setFloorHeight } from "../levels/floor-ops.js";
 
 /**
  * The small palette next to the scene controls for the opening and chain tools: what kind of
@@ -33,6 +35,52 @@ export async function setPalette(changes) {
 
 const KIND_ICONS = { door: "fa-door-closed", window: "fa-border-all", bars: "fa-bars", passage: "fa-person-walking-arrow-right" };
 const PRESET_ICONS = { wall: "fa-square-full", fence: "fa-grip-lines-vertical", low: "fa-grip-lines" };
+
+/**
+ * The floor tool's palette: storey height, the new floor's name and background, floor above or
+ * cellar below, and the lower level's rooms to take over.
+ * @param {{height: number, units: string, system: "m"|"ft"|null, from: string|null, count: number, name: string}} floor
+ */
+export function renderFloorHTML(floor, t) {
+  const presets = floor.system
+    ? FLOOR_PRESETS.map(
+        m => `<button type="button" class="wow-pick${m === floor.height ? " active" : ""}" data-floor-height="${m}"><span>${String(m).replace(".", ",")} m</span></button>`
+      ).join("")
+    : "";
+  const unit = floor.system === "ft" ? `m ≈ ${toSceneUnits(floor.height, "ft")} ft` : floor.system === "m" ? "m" : esc(floor.units || t("WOW.Floor.SceneUnits"));
+  const suggestion = floor.from
+    ? `<p class="hint">${esc(t("WOW.Floor.From").replace("{level}", floor.from).replace("{n}", floor.count))}</p>
+       <button type="button" data-action="acceptAll"${floor.count ? "" : " disabled"}><i class="fa-solid fa-clone"></i> ${esc(t("WOW.Floor.AcceptAll"))}</button>`
+    : "";
+  return `<div class="wow-row"><span class="wow-label">${esc(t("WOW.Floor.Height"))}</span>${presets}</div>
+    <div class="wow-row"><input type="number" name="floorHeight" min="0.5" step="0.05" value="${esc(floor.height)}"> <span>${unit}</span></div>
+    <label class="wow-field">${esc(t("WOW.Floor.Name"))} <input type="text" name="floorName" placeholder="${esc(floor.name)}" value="${esc(floor.draft?.name ?? "")}"></label>
+    <label class="wow-field">${esc(t("WOW.Floor.Background"))}
+      <span class="wow-row"><input type="text" name="floorBg" value="${esc(floor.draft?.background ?? "")}"><button type="button" data-action="pickBg" title="${esc(t("WOW.Floor.Background"))}"><i class="fa-solid fa-file-image"></i></button></span></label>
+    <div class="wow-row">
+      <button type="button" data-action="floorUp"><i class="fa-solid fa-arrow-up"></i> ${esc(t("WOW.Floor.Up"))}</button>
+      <button type="button" data-action="floorDown"><i class="fa-solid fa-arrow-down"></i> ${esc(t("WOW.Floor.Down"))}</button>
+    </div>
+    ${suggestion}<p class="hint">${esc(t("WOW.Palette.FloorHint"))}</p>`;
+}
+
+/** What the GM typed for the next floor, kept while the palette re-draws. */
+const floorDraft = { name: "", background: "" };
+
+/** What the floor palette shows for the scene. */
+function floorState(scene) {
+  const suggestion = canvas.weaver?.floorSuggestion?.() ?? { from: null, rooms: [] };
+  const units = scene.grid?.units ?? "";
+  return {
+    height: floorHeight(scene),
+    units,
+    system: unitSystemOf(units),
+    from: suggestion.from?.name ?? null,
+    count: suggestion.rooms.length,
+    name: nextFloorName(scene, "up"),
+    draft: floorDraft
+  };
+}
 
 /** @param {{tool: "opening"|"chain", state: object, profiles: string[]|null, profileMap: object, t: Function}} args */
 export function renderPaletteHTML({ tool, state, profiles, profileMap, t }) {
@@ -85,6 +133,7 @@ function getPaletteClass() {
     };
 
     async _renderHTML() {
+      if (this.options.tool === "floor") return renderFloorHTML(floorState(canvas.scene), k => game.i18n.localize(k));
       const api = thresholdAPI();
       const profiles = api?.profiles?.list ? [...api.profiles.list()] : null;
       return renderPaletteHTML({ tool: this.options.tool, state: getPalette(), profiles, profileMap: getOpeningProfiles(), t: k => game.i18n.localize(k) });
@@ -92,6 +141,7 @@ function getPaletteClass() {
 
     _replaceHTML(result, content) {
       content.innerHTML = result;
+      if (this.options.tool === "floor") return this.#wireFloor(content);
       for (const el of content.querySelectorAll("[data-pick]")) {
         el.addEventListener("click", async () => {
           await setPalette(readPick(el.dataset.pick, el.dataset.value));
@@ -106,8 +156,46 @@ function getPaletteClass() {
         await game.settings.set(MODULE_ID, "openingProfiles", map);
       });
     }
+
+    #wireFloor(content) {
+      const scene = canvas.scene;
+      const value = name => content.querySelector(`[name=${name}]`)?.value?.trim() ?? "";
+      for (const el of content.querySelectorAll("[data-floor-height]")) {
+        el.addEventListener("click", async () => {
+          await setFloorHeight(scene, Number(el.dataset.floorHeight));
+          this.render();
+        });
+      }
+      content.querySelector("[name=floorHeight]")?.addEventListener("change", async ev => {
+        const v = Number(ev.target.value);
+        if (v > 0) await setFloorHeight(scene, v);
+        this.render();
+      });
+      content.querySelector("[name=floorName]")?.addEventListener("input", ev => (floorDraft.name = ev.target.value));
+      content.querySelector("[name=floorBg]")?.addEventListener("input", ev => (floorDraft.background = ev.target.value));
+      content.querySelector("[data-action=pickBg]")?.addEventListener("click", () => {
+        const Picker = foundry.applications.apps?.FilePicker?.implementation ?? globalThis.FilePicker;
+        new Picker({ type: "image", current: value("floorBg"), callback: path => (content.querySelector("[name=floorBg]").value = floorDraft.background = path) }).render(true);
+      });
+      const make = dir => async () => {
+        const level = await createFloor(scene, { name: value("floorName") || nextFloorName(scene, dir), dir, background: value("floorBg") });
+        if (level) Object.assign(floorDraft, { name: "", background: "" });
+        this.render();
+      };
+      content.querySelector("[data-action=floorUp]")?.addEventListener("click", make("up"));
+      content.querySelector("[data-action=floorDown]")?.addEventListener("click", make("down"));
+      content.querySelector("[data-action=acceptAll]")?.addEventListener("click", async () => {
+        await canvas.weaver?.acceptSuggestions?.();
+        this.render();
+      });
+    }
   };
   return PaletteClass;
+}
+
+/** Re-draw the palette if it shows the given tool (the floor palette follows the viewed level). */
+export function refreshPalette(tool) {
+  if (current?.rendered && current.options.tool === tool) current.render();
 }
 
 /** Show the palette for the opening or chain tool (one palette at a time). */

@@ -1,5 +1,6 @@
 import { undo } from "../rooms/undo.js";
 import { closePalette, openPalette } from "../ui/palette.js";
+import { hasLevels } from "../rooms/rebuild.js";
 
 /** The Weaver group in the scene controls (V13+ object form). GM only. */
 export function addControls(controls) {
@@ -21,7 +22,7 @@ export function addControls(controls) {
       canvas.weaver?.activate();
       // Coming back to the group with the opening or chain tool still chosen: show its palette.
       const current = ui.controls?.tool?.name;
-      if (current === "opening" || current === "chain") openPalette(current);
+      if (["opening", "chain", "floor"].includes(current)) openPalette(current);
     },
     tools: {
       rect: tool("rect", 1, "fa-solid fa-vector-square"),
@@ -29,7 +30,16 @@ export function addControls(controls) {
       chain: tool("chain", 3, "fa-solid fa-wave-square", { onChange: withPalette("chain") }),
       opening: tool("opening", 4, "fa-solid fa-door-open", { onChange: withPalette("opening") }),
       edit: tool("edit", 5, "fa-solid fa-arrow-pointer"),
-      undo: tool("undo", 6, "fa-solid fa-rotate-left", {
+      // V14 scene levels only: new floors and taking over the rooms of the floor below.
+      floor: tool("floor", 6, "fa-solid fa-layer-group", {
+        visible: hasLevels(),
+        onChange: (event, active) => {
+          if (active) openPalette("floor");
+          else closePalette();
+          canvas.weaver?.refresh();
+        }
+      }),
+      undo: tool("undo", 7, "fa-solid fa-rotate-left", {
         button: true,
         onChange: async () => {
           const done = await undo(canvas.scene);

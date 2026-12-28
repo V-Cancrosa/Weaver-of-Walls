@@ -9,6 +9,10 @@
       "ShowWelcome": {
         "Name": "Show the welcome window after updates",
         "Hint": "Opens once per update with what's new and the guide. Your own choice; other users keep theirs."
+      },
+      "FloorHeight": {
+        "Name": "Storey height (m)",
+        "Hint": "Default height of new floors in metres; a scene can have its own (Floor tool palette). On scenes in feet it is converted to feet."
       }
     },
     "Guide": {
@@ -42,7 +46,8 @@
       "NothingToUndo": "Nothing to undo.",
       "Edit": "Select room or wall chain (drag to move; drag a point to reshape; Delete removes; double-click: settings)",
       "Chain": "Wall chain (click points; Enter, right-click or double-click finishes; Esc cancels)",
-      "Opening": "Opening (click a wall to insert; click selects, drag moves; Delete removes; double-click: settings)"
+      "Opening": "Opening (click a wall to insert; click selects, drag moves; Delete removes; double-click: settings)",
+      "Floor": "Floor (new level, take over the rooms of the level below)"
     },
     "RoomPanel": {
       "Title": "Room",
@@ -96,7 +101,22 @@
         "wall": "Wall",
         "fence": "Fence",
         "low": "Low wall"
-      }
+      },
+      "FloorHint": "A new level goes on top of the viewed one (a cellar under it) and is shown at once. The rooms of the level below are faint: a click takes a room over (without openings)."
+    },
+    "Floor": {
+      "Height": "Storey height",
+      "Name": "New level's name",
+      "Background": "New level's background (image)",
+      "Up": "Floor above",
+      "Down": "Cellar below",
+      "AcceptAll": "Take over all",
+      "From": "Outline of level “{level}”: {n} to take over.",
+      "DefaultName": "Floor {n}",
+      "CellarName": "Cellar",
+      "SceneUnits": "scene units",
+      "Failed": "The level could not be made.",
+      "RoomsRemoved": "The deleted level took {n} rooms with it (Ctrl+Z on the Weaver layer brings them back)."
     }
   }
 }

@@ -16,3 +16,6 @@
 .wow-palette .wow-check, .wow-palette .wow-profile { display: flex; gap: 0.4rem; align-items: center; }
 .wow-palette .wow-profile select { flex: 1; }
 .wow-palette .hint { font-size: 0.8em; opacity: 0.75; margin: 0; }
+.wow-palette .wow-field { display: flex; flex-direction: column; gap: 0.15rem; margin: 0.25rem 0; font-size: 0.9em; }
+.wow-palette .wow-field .wow-row { flex-wrap: nowrap; }
+.wow-palette input[name=floorHeight] { width: 5em; }

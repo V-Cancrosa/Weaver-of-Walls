@@ -9,6 +9,10 @@
       "ShowWelcome": {
         "Name": "Pokazuj okno powitalne po aktualizacjach",
         "Hint": "Otwiera się raz po każdej aktualizacji z nowościami i przewodnikiem. Ustawienie każdego użytkownika z osobna."
+      },
+      "FloorHeight": {
+        "Name": "Wysokość kondygnacji (m)",
+        "Hint": "Domyślna wysokość nowych pięter w metrach; scena może mieć własną (paleta narzędzia Piętro). Na scenach w stopach przeliczana na stopy."
       }
     },
     "Guide": {
@@ -42,7 +46,8 @@
       "NothingToUndo": "Nie ma czego cofnąć.",
       "Edit": "Wybierz pokój lub ciąg ścian (przeciągnij, by przesunąć; przeciągnij punkt, by zmienić kształt; Delete usuwa; dwuklik: ustawienia)",
       "Chain": "Ciąg ścian (klikaj punkty; Enter, prawy przycisk lub dwuklik kończy; Esc anuluje)",
-      "Opening": "Otwór (klik w ścianę wstawia; klik zaznacza, przeciągnięcie przesuwa; Delete usuwa; dwuklik: ustawienia)"
+      "Opening": "Otwór (klik w ścianę wstawia; klik zaznacza, przeciągnięcie przesuwa; Delete usuwa; dwuklik: ustawienia)",
+      "Floor": "Piętro (nowy poziom, przyjmij pokoje z poziomu niżej)"
     },
     "RoomPanel": {
       "Title": "Pokój",
@@ -96,7 +101,22 @@
         "wall": "Mur",
         "fence": "Płot",
         "low": "Niski murek"
-      }
+      },
+      "FloorHint": "Nowy poziom stawia się nad oglądanym (piwnica pod nim) i od razu go pokazuje. Pokoje poziomu niżej widać blado: klik przyjmuje pokój (bez otworów)."
+    },
+    "Floor": {
+      "Height": "Wysokość kondygnacji",
+      "Name": "Nazwa nowego poziomu",
+      "Background": "Tło nowego poziomu (obraz)",
+      "Up": "Piętro wyżej",
+      "Down": "Piwnica niżej",
+      "AcceptAll": "Przyjmij wszystkie",
+      "From": "Obrys z poziomu „{level}”: {n} do przyjęcia.",
+      "DefaultName": "Piętro {n}",
+      "CellarName": "Piwnica",
+      "SceneUnits": "jedn. sceny",
+      "Failed": "Nie udało się utworzyć poziomu.",
+      "RoomsRemoved": "Usunięty poziom zabrał {n} pokoi (Ctrl+Z na warstwie Weavera przywraca)."
     }
   }
 }

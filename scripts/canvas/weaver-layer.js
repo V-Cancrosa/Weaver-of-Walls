@@ -3,10 +3,11 @@ import { rectPoints } from "../geometry/shapes.js";
 import { snapPoint } from "../geometry/snapping.js";
 import { computeShapes, isChain, levelKey } from "../rooms/layout.js";
 import { hasLevels } from "../rooms/rebuild.js";
-import { addChain, addOpening, addRoom, deleteOpening, deleteRoom, findOpening, getRooms, moveRoom, reshapeRoom, updateOpening } from "../rooms/room-store.js";
+import { copyRoomsToLevel, addChain, addOpening, addRoom, deleteOpening, deleteRoom, findOpening, getRooms, moveRoom, reshapeRoom, updateOpening } from "../rooms/room-store.js";
 import { undo } from "../rooms/undo.js";
 import { aimRun, cutWall, isCuttable } from "../rooms/wall-cut.js";
-import { getPalette } from "../ui/palette.js";
+import { getPalette, refreshPalette } from "../ui/palette.js";
+import { sourceLevel, suggestedRooms } from "../levels/floors.js";
 import { dragRectCorner, previewModel, roomAt } from "./preview.js";
 import { nearestWall, onPolyline, placeOnWall } from "./aim.js";
 
@@ -122,6 +123,26 @@ function aimPlain(point, { width, tol }) {
   return { plain: hit.wall.id, place, wall: [run.a, run.b] };
 }
 
+/** Is the point inside the closed outline (even-odd)? */
+function insideOutline(points, [x, y]) {
+  let inside = false;
+  for (let i = 0, j = points.length - 1; i < points.length; j = i++) {
+    const [xi, yi] = points[i];
+    const [xj, yj] = points[j];
+    if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) inside = !inside;
+  }
+  return inside;
+}
+
+/** The floor tool's suggestion: the level whose rooms are offered here, and those rooms. */
+function floorSuggestion() {
+  const level = canvas.level;
+  if (!hasLevels() || !level || !canvas.scene?.levels) return { from: null, rooms: [] };
+  const levels = Array.from(canvas.scene.levels, l => ({ id: l.id, name: l.name, elevation: l.elevation }));
+  const from = sourceLevel(levels, level.id);
+  return { from, rooms: from ? suggestedRooms(getRooms(canvas.scene), from.id, level.id) : [] };
+}
+
 export function getWeaverLayerClass() {
   if (LayerClass) return LayerClass;
   const { InteractionLayer } = foundry.canvas.layers;
@@ -196,6 +217,8 @@ export function getWeaverLayerClass() {
     refresh() {
       if (!this.roomsGfx) return;
       const g = this.roomsGfx.clear();
+      if (activeTool() === "floor") this.#drawSuggestion(g);
+      refreshPalette("floor");
       const key = levelKey({ levels: currentLevels() });
       const rooms = getRooms(canvas.scene).filter(r => levelKey(r) === key);
       const shapes = computeShapes(rooms);
@@ -221,6 +244,35 @@ export function getWeaverLayerClass() {
       }
       this.#drawOpenings(g, rooms, scale);
       this.#drawGesture();
+    }
+
+    /** The floor tool: the rooms of the level below, faint, to be taken over by a click. */
+    #drawSuggestion(g) {
+      const scale = 1 / (canvas.stage.scale.x || 1);
+      for (const room of floorSuggestion().rooms) {
+        const pts = room.source.points;
+        g.lineStyle(2 * scale, COLOR.handle, 0.45);
+        if (isChain(room)) {
+          g.moveTo(...pts[0]);
+          for (const p of pts.slice(1)) g.lineTo(...p);
+          continue;
+        }
+        g.beginFill(COLOR.handle, 0.07).drawPolygon(pts.flat()).endFill();
+      }
+    }
+
+    /** What the floor palette offers on the viewed level. */
+    floorSuggestion() {
+      return floorSuggestion();
+    }
+
+    /** Take over every suggested room of the level below. */
+    async acceptSuggestions() {
+      const { rooms } = floorSuggestion();
+      if (!rooms.length || !canvas.level) return [];
+      const made = await copyRoomsToLevel(canvas.scene, rooms.map(r => r.id), canvas.level.id);
+      this.refresh();
+      return made;
     }
 
     /** Openings of the viewed level: their walls in the kind's colour; a passage as a ring. */
@@ -471,6 +523,12 @@ export function getWeaverLayerClass() {
         }
       } else if (tool === "edit") {
         this.selected = pickAt(getRooms(canvas.scene), raw, key);
+      } else if (tool === "floor" && canvas.level) {
+        const tol = handleTolerance();
+        const hit = floorSuggestion()
+          .rooms.filter(r => (isChain(r) ? onPolyline(r.source.points, raw, tol) : insideOutline(r.source.points, raw)))
+          .sort((a, b) => b.order - a.order)[0];
+        if (hit) await copyRoomsToLevel(canvas.scene, [hit.id], canvas.level.id);
       }
       this.refresh();
     }

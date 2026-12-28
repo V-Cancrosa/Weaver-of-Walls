@@ -1,7 +1,7 @@
 <!-- Weaver of Walls guide (en). Keep the chapters (data-guide-section, data-audience) the same as in guide.pl.html. -->
 <section data-guide-section="about" data-audience="gm"><h2 id="wow-guide-about">What Weaver of Walls is</h2>
 <p>Weaver of Walls is for putting up the walls of your maps fast and clean: draw rooms, cut doors, windows and bars into walls, and stack floors on Foundry V14's native scene levels.</p>
-<p>Version <b>0.3</b>: rooms, wall chains (walls, fences) and openings (doors, windows, bars, passages). The plan for the next versions is below.</p></section>
+<p>Version <b>0.4</b>: rooms, wall chains (walls, fences), openings (doors, windows, bars, passages) and floors (V14). The plan for the next versions is below.</p></section>
 <section data-guide-section="rooms" data-audience="gm"><h2 id="wow-guide-rooms">Rooms</h2><figure class="wow-fig"><svg viewBox="0 0 560 190" role="img" aria-label="A new room wraps around a corner; a closet inside a hall makes a cavity">
 <rect x="30" y="30" width="110" height="90" class="s-panel"/>
 <rect x="95" y="80" width="110" height="90" fill="none" class="s-accent-line" stroke-dasharray="6 5"/>
@@ -37,11 +37,19 @@
 <li>A door's state (open, closed, locked) is play: Weaver never changes it.</li>
 <li><b>Wall chain</b>: an open line of walls, such as a fence or a ruined wall. Click points; Enter, right-click or double-click finishes. Variant from the palette: <b>wall</b> (blocks everything), <b>fence</b> (movement only), <b>low wall</b> (movement and some sound). A chain is edited like a room and can have openings, such as a gate. A fence along a room's wall doesn't make a second wall.</li>
 </ul></section>
+<section data-guide-section="floors" data-audience="gm"><h2 id="wow-guide-floors">Floors (Foundry V14)</h2>
+<ul>
+<li>The <b>Floor</b> tool opens a palette: storey height (2.5 / 3 / 3.25 / 4.5 m or your own; on a scene in feet it is converted to feet), the new level's name and background.</li>
+<li><b>Floor above</b> puts a new level on top of the viewed one, <b>Cellar below</b> under it. Weaver shows it at once.</li>
+<li>On the new level the rooms of the level below are faint. A click takes a room over: same outline, name and wall settings, without openings. <b>Take over all</b> takes the rest at once. A room taken over is a separate room of that floor. On a cellar the ground floor is suggested.</li>
+<li>A level deleted in Foundry takes its rooms with it; <b>Ctrl+Z</b> on the Weaver layer brings them back.</li>
+<li>Rooms spanning several storeys (a hall with a gallery, railings) come in 0.4.1.</li>
+</ul></section>
 <section data-guide-section="roadmap" data-audience="gm"><h2 id="wow-guide-roadmap">Plan</h2>
 <ol>
 <li><b>Rooms.</b> Rectangle and polygon, snapped to the grid. A new room sticks to its neighbour's walls (a shared wall is made once), and where it runs into an existing room it wraps around it, for example into an L. A room stays an object: moved or resized, it rebuilds its walls. Later: ovals, circles, diamonds, trapezoids.</li>
 <li><b>Openings in walls and wall chains</b> (since 0.3), plain Foundry walls included (since 0.3.4).</li>
-<li><b>Levels.</b> A floor wizard that suggests the outline of the level below, a default storey height, stairs, ladders, lifts and trapdoors, and galleries over tall halls.</li>
+<li><b>Levels.</b> A floor wizard that suggests the outline of the level below, and a storey height (since 0.4). Next: galleries over tall halls (0.4.1), stairs, ladders, lifts and trapdoors (0.5).</li>
 </ol></section>
 <section data-guide-section="threshold" data-audience="gm"><h2 id="wow-guide-threshold">Working with Threshold</h2>
 <p>Weaver of Walls works on its own and cuts plain Foundry doors and windows. With the <b>Threshold</b> module enabled, cut openings get its barrier profiles: textures, opening ajar, durability. Which profile each kind of opening gets is chosen in the Opening tool's palette (at first Weaver guesses it from profile names). A single opening's settings can change it.</p></section>
