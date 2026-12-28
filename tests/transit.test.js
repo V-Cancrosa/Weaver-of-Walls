@@ -227,3 +227,89 @@ test("a room with no profile of its own takes the world's: walls and fences apar
   assert.equal(wallProfile({ move: 0, sight: 20, threshold: null }, profiles), null, "a window-like wall");
   assert.equal(wallProfile({ move: 20, sight: 20, threshold: null }, {}), null, "old scenes: nothing changes");
 });
+
+const lift = (extra = {}) => ({ id: "L1", kind: "lift", rect: [500, 100, 600, 200], dir: "s", from: "g", to: "a", stops: ["g", "f", "a"], seconds: 5, ...extra });
+
+test("a lift: its ends are its stops, the time grows with the floors, the token stays on its spot", async () => {
+  const { endsOf, liftSeconds } = await import("../scripts/levels/connectors.js");
+  assert.deepEqual(endsOf(lift()).map(e => e.end), ["g", "f", "a"]);
+  assert.deepEqual(endsOf(stairs()).map(e => [e.end, e.level]), [["from", "g"], ["to", "f"]], "stairs as before");
+  assert.equal(liftSeconds(lift(), "g", "f"), 5);
+  assert.equal(liftSeconds(lift(), "g", "a"), 6);
+  const up = transitPlan(lift(), "g", { x: 520, y: 120 }, 100, "a");
+  assert.deepEqual(up, { level: "a", x: 520, y: 120, seconds: 6, up: true, arriveAt: "a" });
+  assert.equal(transitPlan(lift(), "f", { x: 0, y: 0 }, 100, "g").up, false);
+  assert.equal(transitPlan(lift(), "g", { x: 0, y: 0 }, 100, "g"), null, "not to where it is");
+  assert.equal(transitPlan(lift(), "g", { x: 0, y: 0 }, 100, "x"), null, "not off its stops");
+});
+
+test("a lift's shaft is a room on all its stops with a door on the arrow's side of each", async () => {
+  const [shaft] = connectorChains([lift()]);
+  assert.deepEqual(shaft.levels, ["g", "f", "a"]);
+  assert.equal(shaft.source.kind, "rect");
+  assert.deepEqual(shaft.openings.map(o => [o.kind, o.level, o.at.join()]), [["door", "g", "550,200"], ["door", "f", "550,200"], ["door", "a", "550,200"]]);
+  const walls = planWalls({ rooms: [shaft], walls: [], clipper, withLevels: true, gridSize: 100 }).create;
+  const doors = walls.filter(w => w.door);
+  assert.equal(doors.length, 3, "one door on each level");
+  assert.deepEqual(doors.map(d => d.levels).sort(), [["a"], ["f"], ["g"]]);
+  const sides = walls.filter(w => !w.door);
+  assert.ok(sides.some(w => w.levels.length === 3), "the shaft's other walls are one wall on all three levels");
+});
+
+test("a lift gets a region and a tile on every stop; a deleted stop takes the lift", async () => {
+  installFoundryMock();
+  const { pruneConnectors, syncRegions, syncTiles } = await import("../scripts/levels/connector-store.js");
+  const scene = new MockScene({ flags: { "weaver-of-walls": { connectors: [lift()] } } });
+  scene.levels = new MockCollection([["g", { id: "g", name: "Parter" }], ["f", { id: "f", name: "Piętro" }], ["a", { id: "a", name: "Strych" }]]);
+  assert.deepEqual(await syncRegions(scene, { label: (c, end, s) => s.levels.get(end).name }), { created: 3, deleted: 0 });
+  assert.deepEqual([...scene.regions].map(r => r.name).sort(), ["Parter", "Piętro", "Strych"]);
+  assert.deepEqual(await syncTiles(scene), { created: 3, deleted: 0 });
+  assert.ok([...scene.tiles].every(t => t.texture.src.endsWith("lift.svg") && t.rotation === 180));
+  scene.levels.delete("f");
+  assert.equal(await pruneConnectors(scene), 1);
+  assert.equal(scene.regions.size, 0);
+});
+
+test("stepping into a lift asks where to; staying sends nothing, a floor goes to the GM", async () => {
+  const { scene, token, sent } = transitWorld();
+  scene.flags["weaver-of-walls"].connectors = [lift()];
+  scene.levels.set("a", { id: "a", name: "Strych", elevation: { bottom: 20 } });
+  const { liftChoices, onTokenIn } = await import("../scripts/levels/transit.js");
+  assert.deepEqual(liftChoices(lift(), "g", scene).map(c => c.id), ["a", "f"], "top first, not where it is");
+  game.users.activeGM = { id: "gm", isSelf: false };
+  const region = { id: "rg", uuid: "Region.rg", parent: scene, flags: { "weaver-of-walls": { connector: { id: "L1", end: "g" } } } };
+  await onTokenIn({ user: { isSelf: true }, region, data: { token } }, { choose: async () => null });
+  assert.equal(sent.length, 0);
+  let asked = null;
+  await onTokenIn({ user: { isSelf: true }, region, data: { token } }, { choose: async (c, here) => ((asked = here), "a") });
+  assert.equal(asked, "g");
+  assert.deepEqual(sent[0][1], { type: "request", tokenUuid: "Token.t1", regionUuid: "Region.rg", target: "a" });
+});
+
+test("the GM takes the token up the lift to the chosen floor, on the same spot", async () => {
+  const { scene, updates } = transitWorld();
+  scene.flags["weaver-of-walls"].connectors = [lift()];
+  scene.levels.set("a", { id: "a", elevation: { bottom: 20 } });
+  const region = end => ({ id: `r${end}`, uuid: `Region.r${end}`, flags: { "weaver-of-walls": { connector: { id: "L1", end } } } });
+  scene.regions = new MockCollection(["g", "a"].map(e => [`r${e}`, region(e)]));
+  const prev = globalThis.fromUuid;
+  globalThis.fromUuid = async uuid => (uuid === "Region.rg" ? scene.regions.get("rg") : prev(uuid));
+  const { runTransit } = await import("../scripts/levels/transit.js");
+  const waited = [];
+  const plan = await runTransit({ tokenUuid: "Token.t1", regionUuid: "Region.rg", target: "a" }, { wait: async ms => waited.push(ms) });
+  assert.deepEqual(waited, [6000]);
+  const moved = updates.at(-1)[0];
+  assert.deepEqual([moved.x, moved.y, moved.level, moved.elevation, moved["flags.weaver-of-walls.arrived"]], [140, 340, "a", 20, "ra"]);
+  assert.equal(plan.up, true);
+  assert.equal(await runTransit({ tokenUuid: "Token.t1", regionUuid: "Region.rg" }, { wait: async () => {} }), null, "no floor chosen: nothing");
+});
+
+test("a lift inside a hall: the hall gets a cavity, the shaft's walls are not doubled", async () => {
+  const hall = { id: "hall", name: "hall", order: 1, levels: ["g", "f", "a"], source: { kind: "rect", points: [[0, 0], [1000, 0], [1000, 600], [0, 600]] }, wall: { move: 20, sight: 20, light: 20, sound: 20, threshold: null }, suppressed: [], openings: [] };
+  const walls = planWalls({ rooms: [hall, ...connectorChains([lift()])], walls: [], clipper, withLevels: true, gridSize: 100 }).create;
+  const key = w => [...w.c.slice(0, 2), ...w.c.slice(2)].join() + "@" + w.levels.join();
+  assert.equal(new Set(walls.map(key)).size, walls.length, "no wall twice");
+  const shaftEdge = walls.filter(w => w.c.every((v, i) => (i % 2 ? v >= 100 && v <= 200 : v >= 500 && v <= 600)));
+  assert.ok(shaftEdge.length >= 4, "the shaft's walls are there");
+  assert.ok(shaftEdge.filter(w => !w.door).every(w => w.flags["weaver-of-walls"].wall.rooms.length === 2), "shared by hall and shaft");
+});

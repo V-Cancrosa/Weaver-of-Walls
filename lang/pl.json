@@ -136,7 +136,8 @@
       "Kind": {
         "stairs": "Schody",
         "ladder": "Drabina",
-        "trapdoor": "Zapadnia"
+        "trapdoor": "Zapadnia",
+        "lift": "Winda"
       },
       "Seconds": "Czas przejścia (s)",
       "Selected": "Zaznaczone przejście",
@@ -159,11 +160,19 @@
         "trapdoor": {
           "up": "Wychodzisz przez zapadnię…",
           "down": "Schodzisz przez zapadnię…"
+        },
+        "lift": {
+          "up": "Jedziesz windą w górę…",
+          "down": "Jedziesz windą w dół…"
         }
       },
       "Removed": "Usunięto przejścia prowadzące na usunięty poziom: {n}.",
       "Texture": "Tekstura",
-      "TextureDefault": "Tekstura Weavera"
+      "TextureDefault": "Tekstura Weavera",
+      "Stops": "Przystanki (poziomy od tego w górę)",
+      "LiftHint": "Winda staje na kolejnych poziomach od oglądanego w górę; na każdym szyb ma drzwi od strony strzałki. Wchodzący wybiera piętro. Czas: podany na jedno piętro, +1 s za każde kolejne.",
+      "LiftAsk": "Na które piętro?",
+      "Stay": "Zostań"
     }
   },
   "TYPES": {

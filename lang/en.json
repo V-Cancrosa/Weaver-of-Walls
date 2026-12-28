@@ -136,7 +136,8 @@
       "Kind": {
         "stairs": "Stairs",
         "ladder": "Ladder",
-        "trapdoor": "Trapdoor"
+        "trapdoor": "Trapdoor",
+        "lift": "Lift"
       },
       "Seconds": "Transit time (s)",
       "Selected": "Selected transit",
@@ -159,11 +160,19 @@
         "trapdoor": {
           "up": "Climbing out through the trapdoor…",
           "down": "Climbing down through the trapdoor…"
+        },
+        "lift": {
+          "up": "Going up in the lift…",
+          "down": "Going down in the lift…"
         }
       },
       "Removed": "Transits leading to the deleted level removed: {n}.",
       "Texture": "Texture",
-      "TextureDefault": "Weaver's texture"
+      "TextureDefault": "Weaver's texture",
+      "Stops": "Stops (levels from this one up)",
+      "LiftHint": "The lift stops at the levels from the viewed one up; on each the shaft has a door on the arrow's side. Who steps in picks the floor. Time: as given for one floor, +1 s for each floor more.",
+      "LiftAsk": "Which floor?",
+      "Stay": "Stay"
     }
   },
   "TYPES": {

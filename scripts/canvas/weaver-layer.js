@@ -7,7 +7,7 @@ import { copyRoomsToLevel, addChain, addOpening, addRoom, deleteOpening, deleteR
 import { undo } from "../rooms/undo.js";
 import { aimRun, cutWall, isCuttable } from "../rooms/wall-cut.js";
 import { getPalette, refreshPalette } from "../ui/palette.js";
-import { levelAbove, sourceLevel, suggestedRooms } from "../levels/floors.js";
+import { levelAbove, levelsUpward, sourceLevel, storeyLevels, suggestedRooms } from "../levels/floors.js";
 import { connectorFromDrag } from "../levels/connectors.js";
 import { addConnector, deleteConnector, getConnectors } from "../levels/connector-store.js";
 import { dragRectCorner, previewModel, roomAt } from "./preview.js";
@@ -292,7 +292,7 @@ export function getWeaverLayerClass() {
         const [x0, y0, x1, y1] = c.rect;
         g.lineStyle((sel ? 3 : 1.5) * scale, COLOR.shared, sel ? 1 : 0.8).beginFill(COLOR.shared, sel ? 0.2 : 0.08);
         g.drawRect(x0, y0, x1 - x0, y1 - y0).endFill();
-        if (c.kind === "stairs") {
+        if (c.kind === "stairs" || c.kind === "lift") {
           const [from, tip] = arrowOf(c.rect, c.dir);
           g.lineStyle(3 * scale, COLOR.shared, 0.9).moveTo(...from).lineTo(...tip);
         }
@@ -315,8 +315,15 @@ export function getWeaverLayerClass() {
         ui.notifications.warn(game.i18n.localize("WOW.Transit.NoLevelAbove"));
         return null;
       }
-      const { transitKind: kind, transitSeconds: seconds, transitTexture: texture } = getPalette();
-      const made = await addConnector(canvas.scene, { kind, ...drawn, from: level.id, to: above.id, seconds, texture });
+      const { transitKind: kind, transitSeconds: seconds, transitTexture: texture, transitStops } = getPalette();
+      let stops;
+      if (kind === "lift") {
+        // From the viewed level up, as many stops as the palette says (at most up to the top).
+        const all = levelsUpward(levels);
+        const n = Math.min(Math.max(2, transitStops ?? 2), all.length - all.findIndex(l => l.id === level.id));
+        stops = storeyLevels(levels, level.id, n);
+      }
+      const made = await addConnector(canvas.scene, { kind, ...drawn, from: level.id, to: stops?.at(-1) ?? above.id, seconds, texture, stops });
       this.selectedConnector = made?.id ?? null;
       refreshPalette("transit");
       return made;
@@ -373,7 +380,7 @@ export function getWeaverLayerClass() {
         if (drawn) {
           const [x0, y0, x1, y1] = drawn.rect;
           g.lineStyle(2 * scale, COLOR.shared, 1).beginFill(COLOR.shared, 0.12).drawRect(x0, y0, x1 - x0, y1 - y0).endFill();
-          if (getPalette().transitKind === "stairs") g.lineStyle(3 * scale, COLOR.shared, 1).moveTo(...arrowOf(drawn.rect, drawn.dir)[0]).lineTo(...arrowOf(drawn.rect, drawn.dir)[1]);
+          if (["stairs", "lift"].includes(getPalette().transitKind)) g.lineStyle(3 * scale, COLOR.shared, 1).moveTo(...arrowOf(drawn.rect, drawn.dir)[0]).lineTo(...arrowOf(drawn.rect, drawn.dir)[1]);
         }
         return;
       }
