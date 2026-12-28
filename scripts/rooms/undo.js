@@ -2,28 +2,46 @@ import { UNDO_LIMIT } from "../core/constants.js";
 import { setRooms } from "./room-store.js";
 import { rebuild } from "./rebuild.js";
 import { enqueue } from "./queue.js";
+import { SYNC_OPTION } from "../core/constants.js";
 
 /** Per-scene stacks of earlier room lists, kept in this GM client's memory. */
 const stacks = new Map();
 
-/** Remember the room list as it was before an operation. */
-export function pushUndo(scene, rooms) {
+function push(scene, entry) {
   if (!stacks.has(scene.id)) stacks.set(scene.id, []);
   const stack = stacks.get(scene.id);
-  stack.push(structuredClone(rooms));
+  stack.push(entry);
   if (stack.length > UNDO_LIMIT) stack.shift();
+}
+
+/** Remember the room list as it was before an operation. */
+export function pushUndo(scene, rooms) {
+  push(scene, { rooms: structuredClone(rooms) });
+}
+
+/** Remember a cut in the GM's own walls: the walls it removed (their data) and the ids it made. */
+export function pushWallUndo(scene, { removed, created }) {
+  push(scene, { walls: { removed: structuredClone(removed), created: [...created] } });
 }
 
 export function clearUndo(scene) {
   stacks.delete(scene.id);
 }
 
-/** Put the rooms back as they were before the last operation. False when there is nothing to undo. */
+/** Undo the last operation: rooms back as they were, or a wall cut taken back. False when there is nothing to undo. */
 export function undo(scene) {
   return enqueue(scene, async () => {
-    const rooms = stacks.get(scene.id)?.pop();
-    if (!rooms) return false;
-    await setRooms(scene, rooms);
+    const entry = stacks.get(scene.id)?.pop();
+    if (!entry) return false;
+    if (entry.walls) {
+      const options = { [SYNC_OPTION]: true };
+      const gone = entry.walls.created.filter(id => scene.walls.get(id));
+      if (gone.length) await scene.deleteEmbeddedDocuments("Wall", gone, options);
+      const back = entry.walls.removed.filter(w => !scene.walls.get(w._id));
+      if (back.length) await scene.createEmbeddedDocuments("Wall", back, { ...options, keepId: true });
+      return true;
+    }
+    await setRooms(scene, entry.rooms);
     await rebuild(scene);
     return true;
   });

@@ -116,6 +116,20 @@ test("opening tool: a click on a wall puts the palette's door there; Delete remo
   assert.equal(getRooms(scene)[0].openings.length, 0);
 });
 
+test("opening tool: a click on the GM's own wall cuts the door into it (and a Weaver wall still wins)", async () => {
+  const { layer, scene } = await toolLayer("opening");
+  const { addRoom, getRooms } = await import("../scripts/rooms/room-store.js");
+  const { rectPoints } = await import("../scripts/geometry/shapes.js");
+  await scene.createEmbeddedDocuments("Wall", [{ c: [0, 500, 400, 500], move: 20, sight: 20, light: 20, sound: 20, door: 0 }]);
+  await addRoom(scene, { kind: "rect", points: rectPoints(0, 0, 400, 200), levels: [] });
+  await layer._onClickLeft(at(205, 503));
+  const plain = [...scene.walls.values()].filter(w => !w.flags["weaver-of-walls"]);
+  assert.deepEqual(plain.map(w => [w.c, w.door]).sort((a, b) => a[0][0] - b[0][0]), [[[0, 500, 155, 500], 0], [[155, 500, 255, 500], 1], [[255, 500, 400, 500], 0]]);
+  assert.equal(getRooms(scene)[0].openings.length, 0, "no Weaver opening for a plain wall");
+  await layer._onClickLeft(at(205, 4));
+  assert.equal(getRooms(scene)[0].openings.length, 1);
+});
+
 test("opening tool: dragging an opening slides it to where it is dropped on its room's walls", async () => {
   const { layer, scene } = await toolLayer("opening");
   const { addOpening, addRoom, getRooms } = await import("../scripts/rooms/room-store.js");

@@ -1,5 +1,21 @@
 [
   {
+    "version": "0.3.4",
+    "date": "2026-12-28",
+    "pl": {
+      "gm": [
+        "Narzędzie Otwór przecina też zwykłe ściany Foundry (narysowane bez Weavera): kawałek, otwór, kawałek. Kawałki zachowują ustawienia ściany, otwór może objąć kilka odcinków w jednej linii, drzwi dostają profil Threshold z palety. Ctrl+Z cofa cięcie."
+      ],
+      "players": []
+    },
+    "en": {
+      "gm": [
+        "The Opening tool also cuts plain Foundry walls (drawn without Weaver): piece, opening, piece. The pieces keep the wall's settings, an opening may span several segments on one line, doors get the Threshold profile from the palette. Ctrl+Z undoes the cut."
+      ],
+      "players": []
+    }
+  },
+  {
     "version": "0.3.3",
     "date": "2026-12-27",
     "pl": {

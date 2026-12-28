@@ -68,6 +68,8 @@ Dziennik projektu: ustalenia z rozmów, żeby nie ginęły między sesjami. Aktu
 | 0.3.0 | 2026-12-08 | Otwory (drzwi/okno/kraty/przejście, szerokość w kratkach lub cała ściana, dwuskrzydłowe, profile Threshold per rodzaj), ciągi ścian (mur/płot/niski murek), paleta narzędzi, panel otworu. Stan drzwi nie jest już nadpisaniem (M4). |
 | 0.3.1 | 2026-12-22 | (wątek projektu) Nowy baner, ikona i diegetyczny opis modułu. Bez zmian mechaniki. |
 | 0.3.2 | 2026-12-27 | (wątek projektu) Nowe okno przewodnika: arkusz kreślarski do rysowania na próbę (`scripts/ui/draft.js`, `styles/guide.css`). Bez zmian mechaniki. |
+| 0.3.3 | 2026-12-27 | (wątek projektu; wpis dopisał czat budowy) Skrzydła drzwi dwuskrzydłowych wieszane lustrzanie (`scripts/rooms/leaves.js`, Threshold ≥ 0.12.3), jednorazowa naprawa starych drzwi; przewodnik w wersji dla graczy. **Zmienia mechanikę** w obszarze czatu budowy. |
+| 0.3.4 | 2026-12-28 | Cięcie zwykłych ścian Foundry narzędziem Otwór (`scripts/rooms/wall-cut.js`): jednorazowe, przez odcinki w jednej linii, profil Threshold z palety, dwa skrzydła wieszane parą (`hangPair`), cofanie Ctrl+Z (wpis cofania typu „ściany”). |
 
 ## Lista kontrolna 0.2 (do sprawdzenia w Foundry przez autora — w środowisku Claude nie ma Foundry)
 
@@ -114,8 +116,10 @@ Mapa testowa autora do sprawdzania kolejnych wersji: prostokątna drewniana stod
 6. Z Threshold: drzwi dostają profil z palety; zmiana profilu w palecie działa dla nowych otworów.
 7. Ciąg ścian: płot (ruch blokuje, wzrok przechodzi), furtka w płocie, płot po ścianie pokoju nie dubluje ściany.
 8. Wybierz pokój: klik w linię ciągu zaznacza go, punkty da się przeciągać.
+9. (0.3.4) Stodoła: narzędzie Otwór na ręcznie narysowanej ścianie pokazuje podgląd; klik tnie ścianę (kawałki mają te same ustawienia); otwór przez łączenie dwóch odcinków; dwuskrzydłowa brama z profilem Threshold otwiera się parą; Ctrl+Z przywraca ścianę.
+10. (0.3.4) Ściana pokoju Weavera obok zwykłej ściany: wygrywa ściana Weavera (otwór należy do pokoju).
 
 ## Następne kroki
 
 1. Silnik kształtów: **wbudowany ClipperLib Foundry** (decyzja 2026-12-05). Projekt: `docs/superpowers/specs/2026-12-05-weaver-of-walls-design.md` (zaakceptowany 2026-12-05).
-2. ~~0.2 pokoje~~ · ~~0.3 otwory i ciągi~~ (czeka na sprawdzenie w Foundry; zostało: cięcie zwykłych ścian → 0.3.x) · 0.4 poziomy · 0.5 przejścia (schody/windy, przejście trwa) · 0.6 kształty.
+2. ~~0.2 pokoje~~ · ~~0.3 otwory i ciągi~~ (czeka na sprawdzenie w Foundry; cięcie zwykłych ścian w 0.3.4) · 0.4 poziomy · 0.5 przejścia (schody/windy, przejście trwa) · 0.6 kształty.
