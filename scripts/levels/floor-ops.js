@@ -1,5 +1,5 @@
 import { LOG_PREFIX, MODULE_ID } from "../core/constants.js";
-import { DEFAULT_FLOOR_METERS, newLevelElevation, toSceneUnits } from "./floors.js";
+import { DEFAULT_FLOOR_METERS, lookDownChanges, newLevelElevation, toSceneUnits } from "./floors.js";
 
 /**
  * Floors on the scene (V14 levels): the storey height and the "new floor" operation of the
@@ -55,4 +55,12 @@ export async function createFloor(scene, { name, dir = "up", background = "" }) 
 export function nextFloorName(scene, dir = "up") {
   const n = Array.from(scene.levels ?? []).length;
   return dir === "down" ? game.i18n.localize("WOW.Floor.CellarName") : game.i18n.format("WOW.Floor.DefaultName", { n });
+}
+
+/** Let the upper storeys of tall rooms see down through their void (Level visibility). */
+export async function applyLookDown(scene, rooms) {
+  const levels = Array.from(scene.levels ?? [], l => ({ id: l.id, visibility: { levels: Array.from(l.visibility?.levels ?? []) } }));
+  const changes = lookDownChanges(rooms, levels);
+  if (changes.length) await scene.updateEmbeddedDocuments("Level", changes);
+  return changes;
 }

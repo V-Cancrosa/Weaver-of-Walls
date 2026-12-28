@@ -71,6 +71,7 @@ Dziennik projektu: ustalenia z rozmów, żeby nie ginęły między sesjami. Aktu
 | 0.3.3 | 2026-12-27 | (wątek projektu; wpis dopisał czat budowy) Skrzydła drzwi dwuskrzydłowych wieszane lustrzanie (`scripts/rooms/leaves.js`, Threshold ≥ 0.12.3), jednorazowa naprawa starych drzwi; przewodnik w wersji dla graczy. **Zmienia mechanikę** w obszarze czatu budowy. |
 | 0.3.4 | 2026-12-28 | Cięcie zwykłych ścian Foundry narzędziem Otwór (`scripts/rooms/wall-cut.js`): jednorazowe, przez odcinki w jednej linii, profil Threshold z palety, dwa skrzydła wieszane parą (`hangPair`), cofanie Ctrl+Z (wpis cofania typu „ściany”). |
 | 0.4.0 | 2026-12-28 | Narzędzie Piętro (V14): nowy poziom nad/pod oglądanym z wysokością kondygnacji (świat: 3 m, scena może mieć własną; m/ft), nazwą i tłem; sugestia obrysu poziomu niżej (klik / przyjmij wszystkie, kopia bez otworów); usunięty poziom zabiera pokoje (cofalne). `scripts/levels/`. |
+| 0.4.1 | 2026-12-28 | Pokoje wielokondygnacyjne: silnik liczy kształty per poziom (`onLevel`, `computeShapes(rooms, clipper, level)`), te same odcinki tych samych pokoi scalane w jedną ścianę z wieloma `levels`; pustka na wyższych kondygnacjach, poręcz (ruch 20, reszta 0) między pustką a pokojem w niej (nie na obrysie pustki), `room.railing=false` wyłącza; otwór ma `level` (domyślnie najniższa kondygnacja); `visibility.levels` wyższych kondygnacji dostaje niższe; ściany zmieniają `levels` przy zmianie wysokości pokoju. Panel pokoju: kondygnacje, poręcz. |
 
 ## Lista kontrolna 0.2 (do sprawdzenia w Foundry przez autora — w środowisku Claude nie ma Foundry)
 
@@ -111,6 +112,15 @@ Mapa testowa autora do sprawdzania kolejnych wersji: prostokątna drewniana stod
 
 Projekt: `docs/superpowers/specs/2026-12-28-levels-0.4.md`. Domyślnie 3 m na kondygnację; dwa wydania (0.4.0 kreator pięter + sugestia obrysu, 0.4.1 pokoje wielokondygnacyjne/pustka/poręcze); pokój z sugestii kopiowany bez otworów.
 
+## Lista kontrolna 0.4.1 (do sprawdzenia w Foundry V14 przez autora)
+
+1. Stodoła: dwuklik → Wysokość 2 → ściany stodoły widoczne na parterze i poddaszu (jedna ściana na oba poziomy), brama tylko na parterze.
+2. Na poddaszu wnętrze stodoły bez wypełnienia (pustka); strych narysowany w środku przy jednej ścianie → poręcz od strony hali (token nie przejdzie, widać przez nią).
+3. Ze strychu widać parter przez pustkę (visibility poddasza obejmuje parter).
+4. Odznaczenie „Poręcz od strony pustki” w strychu → pełna ściana w miejscu poręczy.
+5. Wysokość 3 przy dwóch poziomach → ostrzeżenie, nic się nie zmienia; powrót do 1 → ściany tylko na parterze.
+6. Stare sceny (pokoje na jednym poziomie) bez zmian po aktualizacji: żadnych nowych/zniknięć ścian.
+
 ## Lista kontrolna 0.4.0 (do sprawdzenia w Foundry V14 przez autora)
 
 1. Narzędzie Piętro widać tylko na V14; otwiera paletę, zmiana narzędzia ją zamyka.
@@ -136,4 +146,4 @@ Projekt: `docs/superpowers/specs/2026-12-28-levels-0.4.md`. Domyślnie 3 m na ko
 ## Następne kroki
 
 1. Silnik kształtów: **wbudowany ClipperLib Foundry** (decyzja 2026-12-05). Projekt: `docs/superpowers/specs/2026-12-05-weaver-of-walls-design.md` (zaakceptowany 2026-12-05).
-2. ~~0.2 pokoje~~ · ~~0.3 otwory i ciągi~~ (czeka na sprawdzenie w Foundry; cięcie zwykłych ścian w 0.3.4) · 0.4 poziomy (0.4.0 kreator pięter; 0.4.1 pokoje wielokondygnacyjne, pustka, poręcze) · 0.5 przejścia (schody/windy, przejście trwa) · 0.6 kształty.
+2. ~~0.2 pokoje~~ · ~~0.3 otwory i ciągi~~ (czeka na sprawdzenie w Foundry; cięcie zwykłych ścian w 0.3.4) · 0.4 poziomy (~~0.4.0 kreator pięter~~; ~~0.4.1 pokoje wielokondygnacyjne, pustka, poręcze~~; czeka na sprawdzenie w Foundry) · 0.5 przejścia (schody/windy, przejście trwa) · 0.6 kształty.

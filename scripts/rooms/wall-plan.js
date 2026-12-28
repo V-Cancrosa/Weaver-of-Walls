@@ -1,6 +1,6 @@
 import { DEFAULT_WALL, MODULE_ID, WALL_FIELDS } from "../core/constants.js";
 import { buildSegments, segmentKey, translateKey } from "../geometry/segments.js";
-import { computeShapes, isChain, levelKey } from "./layout.js";
+import { baseLevel, computeShapes, isChain, isVoidOn, levelsOf, onLevel } from "./layout.js";
 
 /**
  * Work out which walls should stand for the given rooms, compared with the walls Weaver already
@@ -12,28 +12,79 @@ const FLAG = `flags.${MODULE_ID}.wall`;
 const managed = wall => wall.flags?.[MODULE_ID]?.wall;
 const sameList = (a = [], b = []) => a.length === b.length && a.every((v, i) => v === b[i]);
 
-function desiredSegments(rooms, clipper) {
-  const shapes = computeShapes(rooms, clipper);
+/** A railing: stops movement, lets sight, light and sound through. */
+const RAILING = Object.freeze({ move: 20, sight: 0, light: 0, sound: 0, threshold: null });
+
+/** Does the segment ab lie on the closed outline (its middle within half a pixel of an edge)? */
+function onOutline(points, a, b) {
+  const [mx, my] = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+  for (let i = 0; i < points.length; i++) {
+    const [px, py] = points[i];
+    const [qx, qy] = points[(i + 1) % points.length];
+    const L2 = (qx - px) ** 2 + (qy - py) ** 2;
+    const t = L2 ? Math.max(0, Math.min(1, ((mx - px) * (qx - px) + (my - py) * (qy - py)) / L2)) : 0;
+    if (Math.hypot(mx - (px + t * (qx - px)), my - (py + t * (qy - py))) <= 0.5) return true;
+  }
+  return false;
+}
+
+/** The segments of one level, keyed per level, with the level's openings cut in. */
+function levelSegments(rooms, level, byId, clipper, opts) {
+  const group = rooms.filter(r => onLevel(r, level));
+  const shapes = computeShapes(group, clipper, level);
+  const areas = new Map(group.filter(r => !isChain(r)).map(r => [r.id, shapes.get(r.id) ?? []]));
+  const paths = new Map(group.filter(isChain).map(r => [r.id, [r.source.points]]));
+  const flat = new Map();
+  for (const seg of buildSegments(areas, paths)) {
+    const key = segmentKey(seg.a, seg.b, level);
+    const owners = seg.owners.map(id => byId.get(id));
+    if (owners.some(r => r.suppressed?.includes(key))) continue;
+    const eldest = owners.reduce((x, y) => (y.order < x.order ? y : x));
+    let settings = { ...DEFAULT_WALL, ...eldest.wall, door: 0 };
+    // Between a void (the upper storey of a tall room) and a floor inside it (a gallery): a railing.
+    const voids = owners.filter(r => isVoidOn(r, level));
+    const floors = owners.filter(r => !isVoidOn(r, level));
+    const inside = voids.length && !voids.some(v => onOutline(v.source.points, seg.a, seg.b));
+    if (inside && floors.length && floors.some(f => f.railing !== false)) settings = { ...DEFAULT_WALL, ...RAILING, door: 0 };
+    flat.set(key, { key, c: [...seg.a, ...seg.b], rooms: seg.owners, levels: level ? [level] : [], settings });
+  }
+  // Each opening sits on one level: where it was put, else its room's lowest storey.
+  const opLevel = (r, op) => ((r.levels ?? []).includes(op.level) ? op.level : baseLevel(r));
+  const withOpenings = group.map(r => ({ ...r, openings: (r.openings ?? []).filter(op => opLevel(r, op) === level) }));
+  const lost = placeOpenings(flat, withOpenings, opts);
+  return { segments: [...flat.values()], lost };
+}
+
+/**
+ * The walls the rooms want: worked out level by level, then the same segment with the same
+ * settings on several levels becomes one wall on all of them.
+ */
+function desiredSegments(rooms, clipper, opts) {
   const byId = new Map(rooms.map(r => [r.id, r]));
-  const groups = new Map();
-  for (const r of rooms) {
-    const key = levelKey(r);
-    if (!groups.has(key)) groups.set(key, { shapes: new Map(), paths: new Map() });
-    if (isChain(r)) groups.get(key).paths.set(r.id, [r.source.points]);
-    else groups.get(key).shapes.set(r.id, shapes.get(r.id) ?? []);
+  const perLevel = [];
+  const lost = [];
+  for (const level of levelsOf(rooms)) {
+    const result = levelSegments(rooms, level, byId, clipper, opts);
+    perLevel.push(...result.segments);
+    lost.push(...result.lost);
+  }
+  const merged = new Map();
+  for (const want of perLevel) {
+    want.rooms = [...want.rooms].sort();
+    // Only the same rooms' wall merges: a copy on the floor above is a room of its own.
+    const id = `${want.key.split("@")[0]}|${want.rooms.join(",")}|${want.opening ?? ""}|${JSON.stringify(want.settings)}`;
+    const m = merged.get(id);
+    if (!m) merged.set(id, { ...want, levels: [...want.levels] });
+    else m.levels = [...new Set([...m.levels, ...want.levels])];
   }
   const desired = new Map();
-  for (const [lk, group] of groups) {
-    for (const seg of buildSegments(group.shapes, group.paths)) {
-      const key = segmentKey(seg.a, seg.b, lk);
-      const owners = seg.owners.map(id => byId.get(id));
-      if (owners.some(r => r.suppressed?.includes(key))) continue;
-      const eldest = owners.reduce((x, y) => (y.order < x.order ? y : x));
-      const settings = { ...DEFAULT_WALL, ...eldest.wall, door: 0 };
-      desired.set(key, { key, c: [...seg.a, ...seg.b], rooms: seg.owners, levels: [...eldest.levels].sort(), settings });
-    }
+  for (const want of merged.values()) {
+    want.levels.sort();
+    const key = segmentKey(want.c.slice(0, 2), want.c.slice(2, 4), want.levels.join("|"));
+    if (want.levels.length > 1 && want.rooms.some(id => byId.get(id)?.suppressed?.includes(key))) continue;
+    desired.set(key, { ...want, key });
   }
-  return desired;
+  return { desired, lost };
 }
 
 /* ---------------- openings ---------------- */
@@ -126,9 +177,11 @@ function collinearOverlap([a, b], [c, d]) {
 }
 
 /** The changes that turn `wall` into the desired segment, as a Foundry update (without _id). */
-function changesFor(wall, want, { moving = false } = {}) {
+function changesFor(wall, want, { moving = false, withLevels = false } = {}) {
   const flag = managed(wall);
   const changes = {};
+  // A room that grew or lost a storey: the same wall now stands on other levels.
+  if (withLevels && !sameList(Array.from(wall.levels ?? []).sort(), want.levels)) changes.levels = [...want.levels];
   if (moving) {
     changes.c = want.c;
     changes[`${FLAG}.key`] = want.key;
@@ -165,9 +218,8 @@ const sameRole = (wall, want) => (managed(wall).opening ?? null) === (want?.open
  * @returns {{create: object[], update: object[], delete: string[], lost: string[], lostOpenings: string[]}}
  */
 export function planWalls({ rooms, walls, clipper = globalThis.ClipperLib, withLevels, moved, gridSize = 100, openingProfiles = {} }) {
-  const desired = desiredSegments(rooms, clipper);
-  const plan = { create: [], update: [], delete: [], lost: [], lostOpenings: [] };
-  plan.lostOpenings = placeOpenings(desired, rooms, { gridSize, openingProfiles });
+  const { desired, lost } = desiredSegments(rooms, clipper, { gridSize, openingProfiles });
+  const plan = { create: [], update: [], delete: [], lost: [], lostOpenings: lost };
   const unmatched = [];
 
   for (const wall of walls) {
@@ -185,7 +237,7 @@ export function planWalls({ rooms, walls, clipper = globalThis.ClipperLib, withL
       continue;
     }
     desired.delete(flag.key);
-    const changes = changesFor(wall, want);
+    const changes = changesFor(wall, want, { withLevels });
     if (Object.keys(changes).length) plan.update.push({ _id: wall.id, ...changes });
   }
 
@@ -199,7 +251,7 @@ export function planWalls({ rooms, walls, clipper = globalThis.ClipperLib, withL
       continue;
     }
     desired.delete(key);
-    plan.update.push({ _id: wall.id, ...changesFor(wall, want, { moving: true }) });
+    plan.update.push({ _id: wall.id, ...changesFor(wall, want, { moving: true, withLevels }) });
   }
 
   // An opening's wall follows its opening wherever it went (slid along the wall, room reshaped);
@@ -223,7 +275,7 @@ export function planWalls({ rooms, walls, clipper = globalThis.ClipperLib, withL
       continue;
     }
     desired.delete(best.want.key);
-    plan.update.push({ _id: wall.id, ...changesFor(wall, best.want, { moving: true }) });
+    plan.update.push({ _id: wall.id, ...changesFor(wall, best.want, { moving: true, withLevels }) });
   }
 
   // A wall whose segment was split or merged (a neighbour came or went along it) moves to the
@@ -244,7 +296,7 @@ export function planWalls({ rooms, walls, clipper = globalThis.ClipperLib, withL
       continue;
     }
     desired.delete(best.want.key);
-    plan.update.push({ _id: wall.id, ...changesFor(wall, best.want, { moving: true }) });
+    plan.update.push({ _id: wall.id, ...changesFor(wall, best.want, { moving: true, withLevels }) });
   }
 
   for (const want of desired.values()) {

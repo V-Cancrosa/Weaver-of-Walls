@@ -5,7 +5,7 @@ import { computeShapes, isChain } from "./layout.js";
 import { rebuild } from "./rebuild.js";
 import { pushUndo } from "./undo.js";
 import { enqueue } from "./queue.js";
-import { copyRoom, pruneLevels } from "../levels/floors.js";
+import { copyRoom, pruneLevels, storeyLevels } from "../levels/floors.js";
 
 /**
  * Rooms live in the scene's flags as an array (an array update replaces it whole). Every
@@ -144,15 +144,26 @@ export async function reshapeRoom(scene, roomId, points, { kind } = {}) {
   });
 }
 
-/** Rename a room or change its wall settings (its place in the order stays). */
-export async function updateRoom(scene, roomId, { name, wall } = {}) {
+/**
+ * Rename a room, change its wall settings, its railing toward a void, or how many storeys it
+ * spans (V14: its lowest level and the ones above). Its place in the order stays.
+ */
+export async function updateRoom(scene, roomId, { name, wall, railing, storeys } = {}) {
   return operate(scene, rooms => {
     const room = rooms.find(r => r.id === roomId);
     if (!room) return null;
-    const before = JSON.stringify([room.name, room.wall]);
+    const before = JSON.stringify([room.name, room.wall, room.railing, room.levels]);
     if (name !== undefined) room.name = name;
     if (wall) room.wall = { ...room.wall, ...wall };
-    return JSON.stringify([room.name, room.wall]) === before ? null : rooms;
+    // Railings are the default: only "no railing" is written down.
+    if (railing === false) room.railing = false;
+    else if (railing) delete room.railing;
+    if (storeys && room.levels?.length && storeys !== room.levels.length) {
+      const levels = storeyLevels(Array.from(scene.levels ?? []), room.levels[0], storeys);
+      if (!levels) ui.notifications.warn(game.i18n.format("WOW.RoomPanel.NoLevelsAbove", { n: storeys }));
+      else room.levels = levels;
+    }
+    return JSON.stringify([room.name, room.wall, room.railing, room.levels]) === before ? null : rooms;
   });
 }
 
@@ -170,12 +181,14 @@ export async function deleteRoom(scene, roomId) {
  * @param {{kind: string, width: number|"full", double?: boolean, at: number[], threshold?: string|null}} opening
  * @returns {Promise<object|null>} the new opening
  */
-export async function addOpening(scene, roomId, { kind, width, double = false, at, threshold = null }) {
+export async function addOpening(scene, roomId, { kind, width, double = false, at, threshold = null, level = null }) {
   let added = null;
   await operate(scene, rooms => {
     const room = rooms.find(r => r.id === roomId);
     if (!room) return null;
     added = { id: foundry.utils.randomID(), kind, width, double: Boolean(double), at: at.map(Math.round), threshold };
+    // On a room spanning several storeys an opening belongs to the storey it was put on.
+    if (level) added.level = level;
     (room.openings ??= []).push(added);
     return rooms;
   });

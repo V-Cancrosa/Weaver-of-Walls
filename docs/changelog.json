@@ -1,5 +1,25 @@
 [
   {
+    "version": "0.4.1",
+    "date": "2026-12-28",
+    "pl": {
+      "gm": [
+        "Pokoje na kilka kondygnacji (Foundry V14): wysokość pokoju w kondygnacjach w jego ustawieniach. Ta sama ściana na każdym poziomie to jedna ściana Foundry.",
+        "Wyżej wnętrze wysokiego pokoju to pustka; pokój narysowany w niej (strych, antresola) dostaje od strony pustki poręcz (blokuje ruch, przepuszcza wzrok, światło i dźwięk). Poręcz można wyłączyć.",
+        "Wyższe piętra widzą przez pustkę poziomy niżej. Drzwi i okna trafiają na poziom, na którym je wstawiono."
+      ],
+      "players": []
+    },
+    "en": {
+      "gm": [
+        "Rooms several storeys tall (Foundry V14): the room's height in storeys is in its settings. The same wall on every level is one Foundry wall.",
+        "Higher up the inside of a tall room is a void; a room drawn in it (a loft, a gallery) gets a railing toward the void (stops movement, lets sight, light and sound through). The railing can be turned off.",
+        "Upper floors see the levels below through the void. Doors and windows go on the level they were put on."
+      ],
+      "players": []
+    }
+  },
+  {
     "version": "0.4.0",
     "date": "2026-12-28",
     "pl": {

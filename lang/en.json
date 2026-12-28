@@ -69,7 +69,13 @@
       "ProfileHint": "Applied to this room's walls. To remove a profile from a wall, use Threshold's tab in the wall sheet.",
       "Taken": "Walls you edited or deleted by hand",
       "Restore": "Give them back to the room",
-      "Save": "Save"
+      "Save": "Save",
+      "Levels": "Storeys",
+      "Storeys": "Room height (storeys)",
+      "StoreysHint": "A room several storeys tall stands on its level and spans the levels above it (a hall, a barn, a shaft). Up there its inside is a void: a room drawn inside it (a loft, a gallery) gets a railing toward the void.",
+      "Railing": "Railing toward the void",
+      "RailingHint": "For this room when it stands in the void of a taller room: a railing stops movement and lets sight, light and sound through. Without it the edge gets the room's own walls.",
+      "NoLevelsAbove": "The scene has not that many levels above this room ({n}). Add a floor with the Floor tool."
     },
     "Chain": {
       "DefaultName": "Wall chain {n}",
