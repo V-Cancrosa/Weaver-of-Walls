@@ -90,7 +90,7 @@
     "Palette": {
       "Title": "Weaver: narzędzie",
       "Profile": "Profil Threshold dla tego rodzaju",
-      "OpeningHint": "Najedź na ścianę i kliknij. Otwór przesuwa się razem z pokojem.",
+      "OpeningHint": "Najedź na ścianę i kliknij. W ścianie pokoju otwór przesuwa się z pokojem; zwykłą ścianę Foundry przecina raz (Ctrl+Z cofa).",
       "ChainHint": "Mur blokuje wszystko, płot tylko ruch, niski murek ruch i część dźwięku.",
       "Preset": {
         "wall": "Mur",

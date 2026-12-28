@@ -5,6 +5,7 @@ import { computeShapes, isChain, levelKey } from "../rooms/layout.js";
 import { hasLevels } from "../rooms/rebuild.js";
 import { addChain, addOpening, addRoom, deleteOpening, deleteRoom, findOpening, getRooms, moveRoom, reshapeRoom, updateOpening } from "../rooms/room-store.js";
 import { undo } from "../rooms/undo.js";
+import { aimRun, cutWall, isCuttable } from "../rooms/wall-cut.js";
 import { getPalette } from "../ui/palette.js";
 import { dragRectCorner, previewModel, roomAt } from "./preview.js";
 import { nearestWall, onPolyline, placeOnWall } from "./aim.js";
@@ -100,13 +101,25 @@ const openingSnap = () =>
 function aimOpening(rooms, point, { width, roomId = null, tol = handleTolerance() } = {}) {
   const walls = weaverWalls().filter(w => !weaverFlag(w).opening && (!roomId || weaverFlag(w).rooms.includes(roomId)));
   const hit = nearestWall(walls, point, tol);
-  if (!hit) return null;
+  if (!hit) return roomId ? null : aimPlain(point, { width, tol });
   const owners = rooms.filter(r => weaverFlag(hit.wall).rooms.includes(r.id));
   const owner = roomId ?? owners.reduce((x, y) => (!x || y.order < x.order ? y : x), null)?.id;
   if (!owner) return null;
   const [x1, y1, x2, y2] = hit.wall.c;
   const place = placeOnWall([x1, y1], [x2, y2], point, { width, gridSize: canvas.grid.size, snap: openingSnap() });
   return { roomId: owner, place, wall: [[x1, y1], [x2, y2]] };
+}
+
+/**
+ * The same aim on the GM's own walls (not Weaver's): {plain: wallId, place, wall} — the opening
+ * would be cut into the wall and its straight neighbours once; Weaver does not track it after.
+ */
+function aimPlain(point, { width, tol }) {
+  const all = Array.from(canvas.scene.walls).filter(onLevel);
+  const hit = nearestWall(all.filter(isCuttable), point, tol);
+  if (!hit) return null;
+  const { run, place } = aimRun(all, hit.wall, point, { width, gridSize: canvas.grid.size, snap: openingSnap() });
+  return { plain: hit.wall.id, place, wall: [run.a, run.b] };
 }
 
 export function getWeaverLayerClass() {
@@ -441,7 +454,13 @@ export function getWeaverLayerClass() {
           this.selectedOpening = null;
           const { width, kind, double } = getPalette();
           const aim = aimOpening(rooms, raw, { width });
-          if (aim?.place) {
+          if (aim?.plain && aim.place) {
+            try {
+              await cutWall(canvas.scene, { wallId: aim.plain, point: raw, kind, width, double: width !== 1 && double, gridSize: canvas.grid.size, snap: openingSnap() });
+            } catch (err) {
+              console.error(`${LOG_PREFIX} The wall could not be cut.`, err);
+            }
+          } else if (aim?.place) {
             try {
               const op = await addOpening(canvas.scene, aim.roomId, { kind, width, double: kind === "door" && width !== 1 && double, at: aim.place.at });
               this.selectedOpening = op?.id ?? null;

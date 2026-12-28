@@ -90,7 +90,7 @@
     "Palette": {
       "Title": "Weaver: tool",
       "Profile": "Threshold profile for this kind",
-      "OpeningHint": "Point at a wall and click. An opening moves with its room.",
+      "OpeningHint": "Point at a wall and click. In a room's wall the opening moves with the room; a plain Foundry wall is cut once (Ctrl+Z undoes it).",
       "ChainHint": "A wall blocks everything, a fence only movement, a low wall movement and some sound.",
       "Preset": {
         "wall": "Wall",

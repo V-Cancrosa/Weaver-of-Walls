@@ -57,8 +57,9 @@ let wallIds = 0;
 /** A wall document: plain data plus toObject(). */
 export class MockWall {
   constructor(data) {
-    Object.assign(this, structuredClone(data));
-    this.id ??= `wall${++wallIds}`;
+    const { _id, ...rest } = structuredClone(data);
+    Object.assign(this, rest);
+    this.id ??= _id ?? `wall${++wallIds}`;
     this.flags ??= {};
   }
   get document() { return this; }

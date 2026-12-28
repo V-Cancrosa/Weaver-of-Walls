@@ -53,25 +53,33 @@ export async function hangDoubleDoors(scene, { openings = null, moved = new Set(
     pairs.get(flag.opening).push(wall);
   }
   let count = 0;
-  for (const walls of pairs.values()) {
-    if (walls.length !== 2 || !walls.every(barrierOf)) continue;
-    // A leaf standing ajar has its wall turned away; Threshold remembers where it is closed.
-    const closed = walls.map(w => (!moved.has(w.id) && barrierOf(w).geometry?.closedC) || w.c);
-    const hang = mirrorLeaves(walls.map((w, i) => ({ c: closed[i], hinge: barrierOf(w).geometry?.hinge, swing: barrierOf(w).geometry?.swing })));
-    if (!hang.length) continue;
-    try {
-      for (const [i, wall] of walls.entries()) {
-        const { geometry, state } = barrierOf(wall);
-        const changes = { geometry: { ...hang[i], ...(geometry?.closedC ? { closedC: [...closed[i]] } : {}) } };
-        if (moved.has(wall.id) && state === "ajar") changes.state = "closed";
-        await pauseWatch(() => barriers.update(wall, changes));
-      }
-      count++;
-    } catch (err) {
-      console.error(`${LOG_PREFIX} Could not hang the leaves of a double door.`, err);
-    }
-  }
+  for (const walls of pairs.values()) if (await hangPair(walls, { moved })) count++;
   return count;
+}
+
+/**
+ * Hang the two leaves of one double door as a pair (Threshold barriers).
+ * @returns {Promise<boolean>} whether anything was changed
+ */
+export async function hangPair(walls, { moved = new Set() } = {}) {
+  const barriers = thresholdAPI()?.barriers;
+  if (!barriers?.update || walls.length !== 2 || !walls.every(barrierOf)) return false;
+  // A leaf standing ajar has its wall turned away; Threshold remembers where it is closed.
+  const closed = walls.map(w => (!moved.has(w.id) && barrierOf(w).geometry?.closedC) || w.c);
+  const hang = mirrorLeaves(walls.map((w, i) => ({ c: closed[i], hinge: barrierOf(w).geometry?.hinge, swing: barrierOf(w).geometry?.swing })));
+  if (!hang.length) return false;
+  try {
+    for (const [i, wall] of walls.entries()) {
+      const { geometry, state } = barrierOf(wall);
+      const changes = { geometry: { ...hang[i], ...(geometry?.closedC ? { closedC: [...closed[i]] } : {}) } };
+      if (moved.has(wall.id) && state === "ajar") changes.state = "closed";
+      await pauseWatch(() => barriers.update(wall, changes));
+    }
+    return true;
+  } catch (err) {
+    console.error(`${LOG_PREFIX} Could not hang the leaves of a double door.`, err);
+    return false;
+  }
 }
 
 /** Once per world: double doors drawn before 0.3.3 had both leaves hung the same way. */
