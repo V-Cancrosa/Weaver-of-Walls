@@ -1,5 +1,29 @@
 [
   {
+    "version": "0.5.0",
+    "date": "2026-12-28",
+    "pl": {
+      "gm": [
+        "Narzędzie Przejście (Foundry V14): schody, drabina i zapadnia na poziom wyżej, z czasem przejścia (3 / 4 / 1 s). Prostokąt przeciągasz na oglądanym poziomie; schody prowadzą w stronę przeciągnięcia.",
+        "Na piętrze schody dostają poręcz z trzech stron. Na obu końcach przejścia Weaver stawia regiony ze swoim zachowaniem; usunięcie przejścia albo poziomu zabiera je ze sobą.",
+        "W czasie przejścia MG widzi pasek z przyciskiem Przerwij; token zostaje wtedy na starcie."
+      ],
+      "players": [
+        "Wejście na schody, drabinę czy zapadnię trwa kilka sekund (pasek u góry ekranu), potem token i widok są na drugim poziomie."
+      ]
+    },
+    "en": {
+      "gm": [
+        "Transit tool (Foundry V14): stairs, a ladder and a trapdoor to the level above, with a transit time (3 / 4 / 1 s). Drag the rectangle on the viewed level; stairs lead the way you drag.",
+        "Upstairs the stairs get a railing on three sides. Weaver puts regions with its behaviour at both ends; deleting the transit or a level takes them along.",
+        "While a token is on its way the GM sees a bar with a Stop button; the token then stays where it started."
+      ],
+      "players": [
+        "Taking stairs, a ladder or a trapdoor takes a few seconds (a bar at the top of the screen), then the token and the view are on the other level."
+      ]
+    }
+  },
+  {
     "version": "0.4.1",
     "date": "2026-12-28",
     "pl": {

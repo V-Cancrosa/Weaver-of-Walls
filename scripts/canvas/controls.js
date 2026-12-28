@@ -22,7 +22,7 @@ export function addControls(controls) {
       canvas.weaver?.activate();
       // Coming back to the group with the opening or chain tool still chosen: show its palette.
       const current = ui.controls?.tool?.name;
-      if (["opening", "chain", "floor"].includes(current)) openPalette(current);
+      if (["opening", "chain", "floor", "transit"].includes(current)) openPalette(current);
     },
     tools: {
       rect: tool("rect", 1, "fa-solid fa-vector-square"),
@@ -39,7 +39,16 @@ export function addControls(controls) {
           canvas.weaver?.refresh();
         }
       }),
-      undo: tool("undo", 7, "fa-solid fa-rotate-left", {
+      // V14: stairs, ladders and trapdoors to the level above.
+      transit: tool("transit", 7, "fa-solid fa-stairs", {
+        visible: hasLevels(),
+        onChange: (event, active) => {
+          if (active) openPalette("transit");
+          else closePalette();
+          canvas.weaver?.refresh();
+        }
+      }),
+      undo: tool("undo", 8, "fa-solid fa-rotate-left", {
         button: true,
         onChange: async () => {
           const done = await undo(canvas.scene);

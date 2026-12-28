@@ -4,6 +4,7 @@ import { thresholdAPI } from "../core/threshold-bridge.js";
 import { hangDoubleDoors } from "./leaves.js";
 import { pauseWatch } from "./watch-pause.js";
 import { getOpeningProfiles } from "../core/settings.js";
+import { connectorChains } from "../levels/connectors.js";
 
 /** Openings that fit nowhere, per scene, so the GM is warned once when one gets lost. */
 const lostByScene = new WeakMap();
@@ -19,7 +20,8 @@ export const hasLevels = () => (globalThis.game?.release?.generation ?? 0) >= 14
  * @returns {Promise<{created: object[], plan: object}>}
  */
 export async function rebuild(scene, { moved } = {}) {
-  const rooms = scene.getFlag(MODULE_ID, "rooms") ?? [];
+  // Connectors add hidden chains (the railing round a stairwell) that build like any chain.
+  const rooms = [...(scene.getFlag(MODULE_ID, "rooms") ?? []), ...connectorChains(scene.getFlag(MODULE_ID, "connectors") ?? [])];
   const walls = Array.from(scene.walls, w => ({ ...w.toObject(), id: w.id }));
   const gridSize = scene.grid?.size ?? globalThis.canvas?.grid?.size ?? 100;
   const plan = planWalls({ rooms, walls, withLevels: hasLevels(), moved, gridSize, openingProfiles: getOpeningProfiles() });

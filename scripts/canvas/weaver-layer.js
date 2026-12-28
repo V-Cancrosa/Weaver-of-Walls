@@ -7,7 +7,9 @@ import { copyRoomsToLevel, addChain, addOpening, addRoom, deleteOpening, deleteR
 import { undo } from "../rooms/undo.js";
 import { aimRun, cutWall, isCuttable } from "../rooms/wall-cut.js";
 import { getPalette, refreshPalette } from "../ui/palette.js";
-import { sourceLevel, suggestedRooms } from "../levels/floors.js";
+import { levelAbove, sourceLevel, suggestedRooms } from "../levels/floors.js";
+import { connectorFromDrag } from "../levels/connectors.js";
+import { addConnector, deleteConnector, getConnectors } from "../levels/connector-store.js";
 import { dragRectCorner, previewModel, roomAt } from "./preview.js";
 import { nearestWall, onPolyline, placeOnWall } from "./aim.js";
 
@@ -143,6 +145,22 @@ function floorSuggestion() {
   return { from, rooms: from ? suggestedRooms(getRooms(canvas.scene), from.id, level.id) : [] };
 }
 
+/** Connectors with an end on the viewed level. */
+const connectorsHere = () => {
+  const id = canvas.level?.id;
+  return id ? getConnectors(canvas.scene).filter(c => c.from === id || c.to === id) : [];
+};
+
+/** The connector whose rectangle holds the point on the viewed level. */
+const connectorAt = ([x, y]) => connectorsHere().find(({ rect: [x0, y0, x1, y1] }) => x >= x0 && x <= x1 && y >= y0 && y <= y1) ?? null;
+
+/** An arrow from the middle of the rectangle toward its `dir` side (where stairs come out on top). */
+function arrowOf([x0, y0, x1, y1], dir) {
+  const [cx, cy] = [(x0 + x1) / 2, (y0 + y1) / 2];
+  const tip = { n: [cx, y0], s: [cx, y1], e: [x1, cy], w: [x0, cy] }[dir];
+  return [[cx, cy], tip];
+}
+
 export function getWeaverLayerClass() {
   if (LayerClass) return LayerClass;
   const { InteractionLayer } = foundry.canvas.layers;
@@ -155,6 +173,8 @@ export function getWeaverLayerClass() {
     /** In-progress gesture: {tool:"rect", start, end} | {tool:"polygon", points, cursor} | {tool:"move"|"vertex", ...} */
     gesture = null;
     selected = null;
+    /** The selected connector's id (transit tool). */
+    selectedConnector = null;
     /** The selected opening's id (opening tool). */
     selectedOpening = null;
     /** What the opening tool points at: {openingId} or {roomId, place, wall}.
@@ -205,6 +225,7 @@ export function getWeaverLayerClass() {
       this.gesture = null;
       this.selected = null;
       this.selectedOpening = null;
+      this.selectedConnector = null;
       this.aimHover = null;
       this.roomsGfx?.clear();
       this.previewGfx?.clear();
@@ -218,6 +239,7 @@ export function getWeaverLayerClass() {
       if (!this.roomsGfx) return;
       const g = this.roomsGfx.clear();
       if (activeTool() === "floor") this.#drawSuggestion(g);
+      this.#drawConnectors(g);
       refreshPalette("floor");
       const key = levelKey({ levels: currentLevels() });
       const rooms = getRooms(canvas.scene).filter(r => roomOnLevel(r, key));
@@ -262,9 +284,42 @@ export function getWeaverLayerClass() {
       }
     }
 
+    /** Stairs, ladders and trapdoors with an end on the viewed level; stairs show where they lead up. */
+    #drawConnectors(g) {
+      const scale = 1 / (canvas.stage.scale.x || 1);
+      for (const c of connectorsHere()) {
+        const sel = c.id === this.selectedConnector;
+        const [x0, y0, x1, y1] = c.rect;
+        g.lineStyle((sel ? 3 : 1.5) * scale, COLOR.shared, sel ? 1 : 0.8).beginFill(COLOR.shared, sel ? 0.2 : 0.08);
+        g.drawRect(x0, y0, x1 - x0, y1 - y0).endFill();
+        if (c.kind === "stairs") {
+          const [from, tip] = arrowOf(c.rect, c.dir);
+          g.lineStyle(3 * scale, COLOR.shared, 0.9).moveTo(...from).lineTo(...tip);
+        }
+      }
+    }
+
     /** What the floor palette offers on the viewed level. */
     floorSuggestion() {
       return floorSuggestion();
+    }
+
+    /** A connector drawn from `a` to `b` on the viewed level, leading to the level above. */
+    async #placeConnector(a, b) {
+      const drawn = connectorFromDrag(a, b, { min: canvas.grid.size / 2 });
+      const level = canvas.level;
+      if (!drawn || !level) return null;
+      const levels = Array.from(canvas.scene.levels, l => ({ id: l.id, elevation: l.elevation }));
+      const above = levelAbove(levels, level.id);
+      if (!above) {
+        ui.notifications.warn(game.i18n.localize("WOW.Transit.NoLevelAbove"));
+        return null;
+      }
+      const { transitKind: kind, transitSeconds: seconds } = getPalette();
+      const made = await addConnector(canvas.scene, { kind, ...drawn, from: level.id, to: above.id, seconds });
+      this.selectedConnector = made?.id ?? null;
+      refreshPalette("transit");
+      return made;
     }
 
     /** Take over every suggested room of the level below. */
@@ -313,6 +368,15 @@ export function getWeaverLayerClass() {
       this.label.text = "";
       const scale = 1 / (canvas.stage.scale.x || 1);
       this.#drawAim(g, scale);
+      if (this.gesture?.tool === "transit") {
+        const drawn = connectorFromDrag(this.gesture.start, this.gesture.end);
+        if (drawn) {
+          const [x0, y0, x1, y1] = drawn.rect;
+          g.lineStyle(2 * scale, COLOR.shared, 1).beginFill(COLOR.shared, 0.12).drawRect(x0, y0, x1 - x0, y1 - y0).endFill();
+          if (getPalette().transitKind === "stairs") g.lineStyle(3 * scale, COLOR.shared, 1).moveTo(...arrowOf(drawn.rect, drawn.dir)[0]).lineTo(...arrowOf(drawn.rect, drawn.dir)[1]);
+        }
+        return;
+      }
       if (this.gesture?.tool === "chain" || (["move", "vertex"].includes(this.gesture?.tool) && isChain(this.gesture.room))) {
         const pts = this.gesture.tool === "chain" ? [...this.gesture.points, this.gesture.cursor].filter(Boolean) : this.#gestureOutline();
         if (pts.length) {
@@ -399,10 +463,10 @@ export function getWeaverLayerClass() {
       const tool = activeTool();
       const raw = dragOrigin(event);
       const key = levelKey({ levels: currentLevels() });
-      if (tool === "rect") {
+      if (tool === "rect" || tool === "transit") {
         this.#ctx = snapContext();
         const p = this.#snap(raw, event);
-        this.gesture = { tool: "rect", start: p, end: p };
+        this.gesture = { tool, start: p, end: p };
       } else if (tool === "opening") {
         const rooms = getRooms(canvas.scene);
         const id = openingAt(rooms, raw, key);
@@ -441,7 +505,7 @@ export function getWeaverLayerClass() {
       const g = this.gesture;
       if (!g || this.#clicking()) return;
       const raw = eventPoint(event);
-      if (g.tool === "rect") g.end = this.#snap(raw, event);
+      if (g.tool === "rect" || g.tool === "transit") g.end = this.#snap(raw, event);
       else if (g.tool === "slide") {
         // An opening slides along the walls of its own room, at any distance.
         g.aim = aimOpening(getRooms(canvas.scene), raw, { width: g.opening.width, roomId: g.roomId, tol: Infinity });
@@ -461,6 +525,8 @@ export function getWeaverLayerClass() {
         if (g.tool === "rect") {
           const outline = this.#gestureOutline();
           if (outline) await addRoom(canvas.scene, { kind: "rect", points: outline, levels: currentLevels() });
+        } else if (g.tool === "transit") {
+          await this.#placeConnector(g.start, g.end);
         } else if (g.tool === "slide") {
           if (g.aim?.place) await updateOpening(canvas.scene, g.roomId, g.opening.id, { at: g.aim.place.at });
         } else if (g.tool === "move") {
@@ -524,6 +590,9 @@ export function getWeaverLayerClass() {
         }
       } else if (tool === "edit") {
         this.selected = pickAt(getRooms(canvas.scene), raw, key);
+      } else if (tool === "transit") {
+        this.selectedConnector = connectorAt(raw)?.id ?? null;
+        refreshPalette("transit");
       } else if (tool === "floor" && canvas.level) {
         const tol = handleTolerance();
         const hit = floorSuggestion()
@@ -628,6 +697,12 @@ export function getWeaverLayerClass() {
 
     _onDeleteKey(event) {
       if (!isGM()) return false;
+      if (activeTool() === "transit" && this.selectedConnector) {
+        const id = this.selectedConnector;
+        this.selectedConnector = null;
+        deleteConnector(canvas.scene, id).then(() => this.refresh());
+        return true;
+      }
       if (activeTool() === "opening" && this.selectedOpening) {
         const found = findOpening(getRooms(canvas.scene), this.selectedOpening);
         this.selectedOpening = null;

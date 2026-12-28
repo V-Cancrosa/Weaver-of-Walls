@@ -8,6 +8,9 @@ import { registerWallWatch } from "./rooms/wall-watch.js";
 import { repairDoubleDoors } from "./rooms/leaves.js";
 import { openRoomPanel } from "./ui/room-panel.js";
 import { pruneDeletedLevels } from "./rooms/room-store.js";
+import { registerTransit, registerTransitBehavior } from "./levels/transit.js";
+import { pruneConnectors } from "./levels/connector-store.js";
+import { hasLevels } from "./rooms/rebuild.js";
 import { openOpeningPanel } from "./ui/opening-panel.js";
 import { getOpeningProfiles, guessOpeningProfiles } from "./core/settings.js";
 
@@ -20,11 +23,15 @@ Hooks.once("init", () => {
     if (scene === canvas.scene && canvas.weaver?.active) canvas.weaver.refresh();
   });
   registerWallWatch();
+  // V14: stairs, ladders and trapdoors are regions with Weaver's transit behaviour.
+  if (hasLevels()) registerTransitBehavior();
   // A level deleted in Foundry takes its rooms along (one undo step), on the deleting GM's client.
   Hooks.on("deleteLevel", async (level, options, userId) => {
     if (userId !== game.user.id || !game.user.isGM || !level.parent) return;
     const removed = await pruneDeletedLevels(level.parent);
     if (removed.length) ui.notifications.info(game.i18n.format("WOW.Floor.RoomsRemoved", { n: removed.length }));
+    const gone = await pruneConnectors(level.parent);
+    if (gone) ui.notifications.info(game.i18n.format("WOW.Transit.Removed", { n: gone }));
   });
   // Another level viewed: the outlines (and the floor palette) follow.
   Hooks.on("canvasReady", () => {
@@ -50,6 +57,7 @@ Hooks.once("ready", () => {
     const guess = guessOpeningProfiles([...api.profiles.list()], current);
     if (JSON.stringify(guess) !== JSON.stringify(current)) await game.settings.set(MODULE_ID, "openingProfiles", guess);
   });
+  if (hasLevels()) registerTransit();
   maybeShowWelcome();
   console.info(`${LOG_PREFIX} Ready. Public API available at game.modules.get('${MODULE_ID}').api`);
 });

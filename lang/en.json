@@ -47,7 +47,8 @@
       "Edit": "Select room or wall chain (drag to move; drag a point to reshape; Delete removes; double-click: settings)",
       "Chain": "Wall chain (click points; Enter, right-click or double-click finishes; Esc cancels)",
       "Opening": "Opening (click a wall to insert; click selects, drag moves; Delete removes; double-click: settings)",
-      "Floor": "Floor (new level, take over the rooms of the level below)"
+      "Floor": "Floor (new level, take over the rooms of the level below)",
+      "Transit": "Transit: stairs, ladder, trapdoor to the level above"
     },
     "RoomPanel": {
       "Title": "Room",
@@ -108,7 +109,8 @@
         "fence": "Fence",
         "low": "Low wall"
       },
-      "FloorHint": "A new level goes on top of the viewed one (a cellar under it) and is shown at once. The rooms of the level below are faint: a click takes a room over (without openings)."
+      "FloorHint": "A new level goes on top of the viewed one (a cellar under it) and is shown at once. The rooms of the level below are faint: a click takes a room over (without openings).",
+      "TransitHint": "Drag a rectangle on the viewed level; stairs lead the way you drag (the arrow). A click selects a transit, Delete removes it."
     },
     "Floor": {
       "Height": "Storey height",
@@ -123,6 +125,42 @@
       "SceneUnits": "scene units",
       "Failed": "The level could not be made.",
       "RoomsRemoved": "The deleted level took {n} rooms with it (Ctrl+Z on the Weaver layer brings them back)."
+    },
+    "Transit": {
+      "Kind": {
+        "stairs": "Stairs",
+        "ladder": "Ladder",
+        "trapdoor": "Trapdoor"
+      },
+      "Seconds": "Transit time (s)",
+      "Selected": "Selected transit",
+      "Delete": "Delete transit",
+      "NoLevelAbove": "There is no floor above this level. Add one with the Floor tool.",
+      "Bottom": "(bottom)",
+      "Top": "(top)",
+      "NoGM": "A transit needs a GM logged in.",
+      "OnTheWay": "The token is on its way to another level.",
+      "Stop": "Stop",
+      "Going": {
+        "stairs": {
+          "up": "Going up the stairs…",
+          "down": "Going down the stairs…"
+        },
+        "ladder": {
+          "up": "Climbing the ladder…",
+          "down": "Climbing down the ladder…"
+        },
+        "trapdoor": {
+          "up": "Climbing out through the trapdoor…",
+          "down": "Climbing down through the trapdoor…"
+        }
+      },
+      "Removed": "Transits leading to the deleted level removed: {n}."
+    }
+  },
+  "TYPES": {
+    "RegionBehavior": {
+      "weaver-of-walls.transit": "Weaver transit (stairs, ladder)"
     }
   }
 }

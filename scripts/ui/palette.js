@@ -3,6 +3,8 @@ import { thresholdAPI } from "../core/threshold-bridge.js";
 import { getOpeningProfiles } from "../core/settings.js";
 import { FLOOR_PRESETS, toSceneUnits, unitSystem as unitSystemOf } from "../levels/floors.js";
 import { createFloor, floorHeight, nextFloorName, setFloorHeight } from "../levels/floor-ops.js";
+import { CONNECTOR_KINDS, TRANSIT_SECONDS } from "../levels/connectors.js";
+import { deleteConnector, getConnectors, updateConnector } from "../levels/connector-store.js";
 
 /**
  * The small palette next to the scene controls for the opening and chain tools: what kind of
@@ -10,7 +12,7 @@ import { createFloor, floorHeight, nextFloorName, setFloorHeight } from "../leve
  * variant. The choice is remembered per user.
  */
 
-export const DEFAULT_PALETTE = Object.freeze({ kind: "door", width: 1, double: false, preset: "wall" });
+export const DEFAULT_PALETTE = Object.freeze({ kind: "door", width: 1, double: false, preset: "wall", transitKind: "stairs", transitSeconds: null });
 let memory = { ...DEFAULT_PALETTE };
 
 const esc = value => String(value ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -62,6 +64,37 @@ export function renderFloorHTML(floor, t) {
       <button type="button" data-action="floorDown"><i class="fa-solid fa-arrow-down"></i> ${esc(t("WOW.Floor.Down"))}</button>
     </div>
     ${suggestion}<p class="hint">${esc(t("WOW.Palette.FloorHint"))}</p>`;
+}
+
+const TRANSIT_ICONS = { stairs: "fa-stairs", ladder: "fa-grip-lines-vertical", trapdoor: "fa-square-caret-down" };
+
+/**
+ * The transit tool's palette: the kind and time of the next stairs, ladder or trapdoor, or of the
+ * selected one (then it edits that one and can delete it).
+ * @param {{kind: string, seconds: number, selected: boolean, hasAbove: boolean}} state
+ */
+export function renderTransitHTML(state, t) {
+  const kinds = CONNECTOR_KINDS.map(
+    k => `<button type="button" class="wow-pick${k === state.kind ? " active" : ""}" data-transit-kind="${k}" title="${esc(t(`WOW.Transit.Kind.${k}`))}"><i class="fa-solid ${TRANSIT_ICONS[k]}"></i><span>${esc(t(`WOW.Transit.Kind.${k}`))}</span></button>`
+  ).join("");
+  const head = state.selected ? `<p class="wow-label">${esc(t("WOW.Transit.Selected"))}</p>` : "";
+  const remove = state.selected ? `<button type="button" data-action="deleteConnector"><i class="fa-solid fa-trash"></i> ${esc(t("WOW.Transit.Delete"))}</button>` : "";
+  const warn = state.hasAbove ? "" : `<p class="hint">${esc(t("WOW.Transit.NoLevelAbove"))}</p>`;
+  return `${head}<div class="wow-row">${kinds}</div>
+    <label class="wow-field">${esc(t("WOW.Transit.Seconds"))} <input type="number" name="transitSeconds" min="0" max="60" step="0.5" value="${esc(state.seconds)}"></label>
+    ${remove}${warn}<p class="hint">${esc(t("WOW.Palette.TransitHint"))}</p>`;
+}
+
+/** What the transit palette shows: the selected connector, else the next one. */
+function transitState(scene) {
+  const id = canvas.weaver?.selectedConnector;
+  const sel = id ? getConnectors(scene).find(c => c.id === id) : null;
+  const p = getPalette();
+  const kind = sel?.kind ?? p.transitKind;
+  const levels = Array.from(scene?.levels ?? [], l => ({ id: l.id, elevation: l.elevation }));
+  const up = [...levels].sort((a, b) => (Number(a.elevation?.bottom) || 0) - (Number(b.elevation?.bottom) || 0));
+  const i = up.findIndex(l => l.id === canvas.level?.id);
+  return { kind, seconds: sel?.seconds ?? p.transitSeconds ?? TRANSIT_SECONDS[kind], selected: Boolean(sel), selectedId: sel?.id ?? null, hasAbove: Boolean(sel) || (i >= 0 && i < up.length - 1) };
 }
 
 /** What the GM typed for the next floor, kept while the palette re-draws. */
@@ -134,6 +167,7 @@ function getPaletteClass() {
 
     async _renderHTML() {
       if (this.options.tool === "floor") return renderFloorHTML(floorState(canvas.scene), k => game.i18n.localize(k));
+      if (this.options.tool === "transit") return renderTransitHTML(transitState(canvas.scene), k => game.i18n.localize(k));
       const api = thresholdAPI();
       const profiles = api?.profiles?.list ? [...api.profiles.list()] : null;
       return renderPaletteHTML({ tool: this.options.tool, state: getPalette(), profiles, profileMap: getOpeningProfiles(), t: k => game.i18n.localize(k) });
@@ -142,6 +176,7 @@ function getPaletteClass() {
     _replaceHTML(result, content) {
       content.innerHTML = result;
       if (this.options.tool === "floor") return this.#wireFloor(content);
+      if (this.options.tool === "transit") return this.#wireTransit(content);
       for (const el of content.querySelectorAll("[data-pick]")) {
         el.addEventListener("click", async () => {
           await setPalette(readPick(el.dataset.pick, el.dataset.value));
@@ -154,6 +189,35 @@ function getPaletteClass() {
       content.querySelector("[name=profile]")?.addEventListener("change", async ev => {
         const map = { ...getOpeningProfiles(), [getPalette().kind]: ev.target.value || null };
         await game.settings.set(MODULE_ID, "openingProfiles", map);
+      });
+    }
+
+    #wireTransit(content) {
+      const scene = canvas.scene;
+      const state = transitState(scene);
+      const after = () => {
+        canvas.weaver?.refresh();
+        this.render();
+      };
+      for (const el of content.querySelectorAll("[data-transit-kind]")) {
+        el.addEventListener("click", async () => {
+          const kind = el.dataset.transitKind;
+          if (state.selectedId) await updateConnector(scene, state.selectedId, { kind, seconds: TRANSIT_SECONDS[kind] });
+          else await setPalette({ transitKind: kind, transitSeconds: null });
+          after();
+        });
+      }
+      content.querySelector("[name=transitSeconds]")?.addEventListener("change", async ev => {
+        const v = Number(ev.target.value);
+        if (!(v >= 0)) return;
+        if (state.selectedId) await updateConnector(scene, state.selectedId, { seconds: v });
+        else await setPalette({ transitSeconds: v });
+        after();
+      });
+      content.querySelector("[data-action=deleteConnector]")?.addEventListener("click", async () => {
+        if (canvas.weaver) canvas.weaver.selectedConnector = null;
+        await deleteConnector(scene, state.selectedId);
+        after();
       });
     }
 

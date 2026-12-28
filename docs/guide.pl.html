@@ -45,16 +45,18 @@
 <li>Poziom usunięty w Foundry zabiera swoje pokoje; <b>Ctrl+Z</b> na warstwie Weavera je przywraca.</li>
 <li><b>Pokój na kilka kondygnacji</b> (od 0.4.1): w ustawieniach pokoju (dwuklik) podaj wysokość w kondygnacjach. Pokój stoi na swoim poziomie i obejmuje poziomy nad nim; ta sama ściana na każdym z nich to jedna ściana Foundry. Drzwi i okna trafiają na poziom, na którym je wstawiono (domyślnie najniższy).</li>
 <li>Wyżej wnętrze takiego pokoju to <b>pustka</b> (obrys bez wypełnienia). Pokój narysowany w niej, np. strych nad częścią stodoły, dostaje od strony pustki <b>poręcz</b>: blokuje ruch, przepuszcza wzrok, światło i dźwięk. Poręcz da się wyłączyć w ustawieniach tego pokoju. Wyższe piętra widzą przez pustkę poziomy niżej.</li>
+<li><b>Przejście</b> (od 0.5): w palecie wybierz schody, drabinę albo zapadnię i czas przejścia (3 / 4 / 1 s), potem przeciągnij prostokąt na oglądanym poziomie. Przejście prowadzi na poziom wyżej. Schody prowadzą w stronę przeciągnięcia (strzałka): kto wejdzie na dole, wychodzi na górze, i odwrotnie. Na piętrze schody dostają poręcz z trzech stron, otwartą od strony wyjścia. Drabina i zapadnia zostawiają token w tym samym miejscu.</li>
+<li>Na każdym końcu przejścia stoi region Foundry z zachowaniem Weavera. Token, który w niego wejdzie, stoi przez czas przejścia (jego gracz widzi pasek, MG widzi wszystkie i może przerwać), a potem trafia na drugi poziom. Przejście wymaga zalogowanego MG. Klik zaznacza przejście: paleta zmienia wtedy jego rodzaj i czas; Delete je usuwa, Ctrl+Z cofa.</li>
 </ul></section>
 <section data-guide-section="roadmap" data-audience="gm"><h2 id="wow-guide-roadmap">Plan</h2>
 <ol>
 <li><b>Pomieszczenia.</b> Prostokąt i wielokąt z przyciąganiem do siatki. Nowy pokój przykleja się do ścian sąsiada (wspólna ściana powstaje raz), a gdy wejdzie na istniejący pokój, owija się wokół niego, np. w „elkę”. Pokój zostaje obiektem: przesunięty lub powiększony przebudowuje swoje ściany. Później owale, okręgi, romby, trapezy.</li>
 <li><b>Otwory w ścianach i ciągi ścian</b> (jest od 0.3), także w zwykłych ścianach Foundry (od 0.3.4).</li>
-<li><b>Poziomy.</b> Kreator piętra z obrysem poziomu niżej jako sugestią i wysokość kondygnacji (jest od 0.4), pokoje na kilka kondygnacji z pustką i poręczami (od 0.4.1). Dalej: schody, drabiny, windy i zapadnie (0.5).</li>
+<li><b>Poziomy.</b> Kreator piętra z obrysem poziomu niżej jako sugestią i wysokość kondygnacji (jest od 0.4), pokoje na kilka kondygnacji z pustką i poręczami (od 0.4.1). Schody, drabiny i zapadnie, przejście trwa (od 0.5). Dalej: windy (0.5.1).</li>
 </ol></section>
 <section data-guide-section="threshold" data-audience="gm"><h2 id="wow-guide-threshold">Współpraca z Threshold</h2>
 <p>Weaver of Walls działa samodzielnie i wstawia zwykłe drzwi i okna Foundry. Gdy moduł <b>Threshold</b> jest włączony, wstawiane otwory dostają jego profile przeszkód: tekstury, uchylanie, wytrzymałość. Który profil dostaje każdy rodzaj otworu, wybierasz w palecie narzędzia Otwór (na start Weaver dobiera go po nazwach profili). W ustawieniach pojedynczego otworu można to zmienić.</p></section>
 <section data-guide-section="players" data-audience="all"><h2 id="wow-guide-players">Dla graczy</h2>
-<p>Na razie nic się dla ciebie nie zmienia. Gdy pojawią się piętra, przejście po schodach czy windą będzie chwilę trwało: zobaczysz komunikat, a token przez kilka sekund będzie w drodze.</p></section>
+<p>Wejście tokenem na schody, drabinę czy zapadnię chwilę trwa: u góry ekranu zobaczysz pasek („Wchodzisz po schodach… 3 s”), a w tym czasie tokenu nie ruszysz. Potem token stoi na drugim poziomie i twój widok przechodzi tam razem z nim. Aby wrócić, zejdź z końca przejścia i wejdź na nie ponownie.</p></section>
 <section data-guide-section="open" data-audience="all"><h2 id="wow-guide-open">Jak otworzyć ten przewodnik</h2>
 <p><b>Ustawienia modułu → Przewodnik Weaver of Walls</b> albo makro: <code>game.modules.get("weaver-of-walls").api.guide()</code>.</p></section>

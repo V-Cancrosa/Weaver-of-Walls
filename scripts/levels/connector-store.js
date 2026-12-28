@@ -1,0 +1,127 @@
+import { LOG_PREFIX, MODULE_ID, SYNC_OPTION } from "../core/constants.js";
+import { enqueue } from "../rooms/queue.js";
+import { rebuild } from "../rooms/rebuild.js";
+import { pushConnectorUndo } from "../rooms/undo.js";
+import { TRANSIT_SECONDS } from "./connectors.js";
+
+/**
+ * Connectors (stairs, ladders, trapdoors) live in the scene's flags; each has a Region at both
+ * ends that carries Weaver's transit behaviour. The regions follow the list: syncRegions makes
+ * the missing ones and removes those whose connector is gone.
+ */
+
+export const TRANSIT_TYPE = `${MODULE_ID}.transit`;
+
+export const getConnectors = scene => structuredClone(scene.getFlag(MODULE_ID, "connectors") ?? []);
+
+const setConnectors = (scene, list) => scene.update({ [`flags.${MODULE_ID}.connectors`]: list }, { [SYNC_OPTION]: true });
+
+/** Weaver's regions on the scene: connector id and end ("from"/"to") from their flags. */
+const regionFlag = region => region.flags?.[MODULE_ID]?.connector ?? null;
+
+/** The region data for one end of a connector. */
+export function regionData(connector, end, name) {
+  const [x0, y0, x1, y1] = connector.rect;
+  return {
+    name,
+    color: connector.kind === "stairs" ? "#c8a165" : connector.kind === "ladder" ? "#9b7a4d" : "#7a5c3a",
+    shapes: [{ type: "rectangle", x: x0, y: y0, width: x1 - x0, height: y1 - y0, rotation: 0, hole: false }],
+    levels: [end === "from" ? connector.from : connector.to],
+    behaviors: [{ type: TRANSIT_TYPE, name, system: { connector: connector.id, end } }],
+    flags: { [MODULE_ID]: { connector: { id: connector.id, end } } }
+  };
+}
+
+/** Make the regions the connectors miss, drop Weaver regions whose connector is gone or changed. */
+export async function syncRegions(scene, { label = id => id } = {}) {
+  const list = getConnectors(scene);
+  const byId = new Map(list.map(c => [c.id, c]));
+  const regions = Array.from(scene.regions ?? []);
+  const stale = [];
+  const have = new Set();
+  for (const region of regions) {
+    const flag = regionFlag(region);
+    if (!flag) continue;
+    const c = byId.get(flag.id);
+    const level = c && (flag.end === "from" ? c.from : c.to);
+    const shape = region.shapes?.[0];
+    const fits = c && shape && [shape.x, shape.y, shape.x + shape.width, shape.y + shape.height].join() === c.rect.join() && Array.from(region.levels ?? []).includes(level);
+    if (fits) have.add(`${flag.id}:${flag.end}`);
+    else stale.push(region.id);
+  }
+  const missing = list.flatMap(c => ["from", "to"].filter(end => !have.has(`${c.id}:${end}`)).map(end => regionData(c, end, label(c, end))));
+  if (stale.length) await scene.deleteEmbeddedDocuments("Region", stale, { [SYNC_OPTION]: true });
+  if (missing.length) await scene.createEmbeddedDocuments("Region", missing, { [SYNC_OPTION]: true });
+  return { created: missing.length, deleted: stale.length };
+}
+
+const regionLabel = (c, end) => {
+  const kind = game.i18n.localize(`WOW.Transit.Kind.${c.kind}`);
+  return `${kind} ${game.i18n.localize(end === "from" ? "WOW.Transit.Bottom" : "WOW.Transit.Top")}`;
+};
+
+/** One undoable change of the connector list; regions and walls follow. */
+function operate(scene, mutate) {
+  return enqueue(scene, async () => {
+    const before = getConnectors(scene);
+    const after = mutate(structuredClone(before));
+    if (!after) return null;
+    pushConnectorUndo(scene, before);
+    await setConnectors(scene, after);
+    await applyConnectors(scene);
+    return after;
+  });
+}
+
+/** Regions and walls after the connector list changed (also used by undo). */
+export async function applyConnectors(scene) {
+  try {
+    await syncRegions(scene, { label: regionLabel });
+  } catch (err) {
+    console.error(`${LOG_PREFIX} The regions of the stairs could not be updated.`, err);
+  }
+  await rebuild(scene);
+}
+
+/**
+ * A new connector from the lower level `from` to the level above, `to`.
+ * @returns {Promise<object|null>}
+ */
+export async function addConnector(scene, { kind, rect, dir, from, to, seconds }) {
+  let added = null;
+  await operate(scene, list => {
+    added = { id: foundry.utils.randomID(), kind, rect, dir, from, to, seconds: Number(seconds ?? TRANSIT_SECONDS[kind]) };
+    return [...list, added];
+  });
+  return added;
+}
+
+export function updateConnector(scene, id, changes) {
+  return operate(scene, list => {
+    const c = list.find(x => x.id === id);
+    if (!c) return null;
+    const before = JSON.stringify(c);
+    Object.assign(c, changes);
+    return JSON.stringify(c) === before ? null : list;
+  });
+}
+
+export function deleteConnector(scene, id) {
+  return operate(scene, list => {
+    const next = list.filter(c => c.id !== id);
+    return next.length === list.length ? null : next;
+  });
+}
+
+/** Drop the connectors whose level is gone (a level was deleted), with their regions and railings. */
+export function pruneConnectors(scene) {
+  return enqueue(scene, async () => {
+    const live = new Set(Array.from(scene.levels ?? [], l => l.id));
+    const list = getConnectors(scene);
+    const kept = list.filter(c => live.has(c.from) && live.has(c.to));
+    if (kept.length === list.length) return 0;
+    await setConnectors(scene, kept);
+    await applyConnectors(scene);
+    return list.length - kept.length;
+  });
+}
