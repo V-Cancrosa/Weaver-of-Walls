@@ -32,7 +32,7 @@ export function renderRoomPanelHTML({ room, profiles, counts, t, storeys = null 
   const profile = profiles
     ? `<div class="form-group">
         <label>${esc(t("WOW.RoomPanel.Profile"))}</label>
-        <select name="threshold"><option value="">${esc(t("WOW.RoomPanel.NoProfile"))}</option>${profiles
+        <select name="threshold"><option value="">${esc(t("WOW.RoomPanel.DefaultProfile"))}</option><option value="none"${room.wall?.threshold === "none" ? " selected" : ""}>${esc(t("WOW.RoomPanel.NoProfile"))}</option>${profiles
           .map(p => `<option value="${esc(p)}"${room.wall?.threshold === p ? " selected" : ""}>${esc(p)}</option>`)
           .join("")}</select>
         <p class="hint">${esc(t("WOW.RoomPanel.ProfileHint"))}</p>

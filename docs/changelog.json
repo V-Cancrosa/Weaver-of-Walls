@@ -1,5 +1,23 @@
 [
   {
+    "version": "0.5.1",
+    "date": "2026-12-28",
+    "pl": {
+      "gm": [
+        "Schody, drabina i zapadnia dostają kafel z teksturą Weavera (schody obrócone w stronę wyjścia; na górze otwór z drabiną albo klapa). W palecie przejścia można wskazać własny obraz. Przejścia z 0.5.0 dostaną kafle przy otwarciu sceny.",
+        "Profile Threshold dla ścian: w palecie Prostokąta, Wielokąta i Ciągu wybierasz profil pełnych ścian oraz płotów i poręczy; dostają go pokoje bez własnego. W ustawieniach pokoju nowa opcja „Bez profilu”."
+      ],
+      "players": []
+    },
+    "en": {
+      "gm": [
+        "Stairs, ladders and trapdoors get a tile with Weaver's texture (stairs turned toward their way out; upstairs a hole with a ladder, or the hatch). The transit palette takes your own image. Transits from 0.5.0 get their tiles when the scene is opened.",
+        "Threshold profiles for walls: in the Rectangle, Polygon and Chain palettes choose the profile for full walls and for fences and railings; rooms without their own take it. Room settings have a new “No profile” option."
+      ],
+      "players": []
+    }
+  },
+  {
     "version": "0.5.0",
     "date": "2026-12-28",
     "pl": {

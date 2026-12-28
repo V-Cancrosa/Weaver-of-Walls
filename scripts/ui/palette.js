@@ -3,6 +3,8 @@ import { thresholdAPI } from "../core/threshold-bridge.js";
 import { getOpeningProfiles } from "../core/settings.js";
 import { FLOOR_PRESETS, toSceneUnits, unitSystem as unitSystemOf } from "../levels/floors.js";
 import { createFloor, floorHeight, nextFloorName, setFloorHeight } from "../levels/floor-ops.js";
+import { enqueue } from "../rooms/queue.js";
+import { rebuild } from "../rooms/rebuild.js";
 import { CONNECTOR_KINDS, TRANSIT_SECONDS } from "../levels/connectors.js";
 import { deleteConnector, getConnectors, updateConnector } from "../levels/connector-store.js";
 
@@ -12,7 +14,7 @@ import { deleteConnector, getConnectors, updateConnector } from "../levels/conne
  * variant. The choice is remembered per user.
  */
 
-export const DEFAULT_PALETTE = Object.freeze({ kind: "door", width: 1, double: false, preset: "wall", transitKind: "stairs", transitSeconds: null });
+export const DEFAULT_PALETTE = Object.freeze({ kind: "door", width: 1, double: false, preset: "wall", transitKind: "stairs", transitSeconds: null, transitTexture: "" });
 let memory = { ...DEFAULT_PALETTE };
 
 const esc = value => String(value ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -82,6 +84,8 @@ export function renderTransitHTML(state, t) {
   const warn = state.hasAbove ? "" : `<p class="hint">${esc(t("WOW.Transit.NoLevelAbove"))}</p>`;
   return `${head}<div class="wow-row">${kinds}</div>
     <label class="wow-field">${esc(t("WOW.Transit.Seconds"))} <input type="number" name="transitSeconds" min="0" max="60" step="0.5" value="${esc(state.seconds)}"></label>
+    <label class="wow-field">${esc(t("WOW.Transit.Texture"))}
+      <span class="wow-row"><input type="text" name="transitTexture" placeholder="${esc(t("WOW.Transit.TextureDefault"))}" value="${esc(state.texture ?? "")}"><button type="button" data-action="pickTexture" title="${esc(t("WOW.Transit.Texture"))}"><i class="fa-solid fa-file-image"></i></button></span></label>
     ${remove}${warn}<p class="hint">${esc(t("WOW.Palette.TransitHint"))}</p>`;
 }
 
@@ -94,7 +98,7 @@ function transitState(scene) {
   const levels = Array.from(scene?.levels ?? [], l => ({ id: l.id, elevation: l.elevation }));
   const up = [...levels].sort((a, b) => (Number(a.elevation?.bottom) || 0) - (Number(b.elevation?.bottom) || 0));
   const i = up.findIndex(l => l.id === canvas.level?.id);
-  return { kind, seconds: sel?.seconds ?? p.transitSeconds ?? TRANSIT_SECONDS[kind], selected: Boolean(sel), selectedId: sel?.id ?? null, hasAbove: Boolean(sel) || (i >= 0 && i < up.length - 1) };
+  return { kind, seconds: sel?.seconds ?? p.transitSeconds ?? TRANSIT_SECONDS[kind], texture: sel ? (sel.texture ?? "") : p.transitTexture, selected: Boolean(sel), selectedId: sel?.id ?? null, hasAbove: Boolean(sel) || (i >= 0 && i < up.length - 1) };
 }
 
 /** What the GM typed for the next floor, kept while the palette re-draws. */
@@ -120,10 +124,18 @@ export function renderPaletteHTML({ tool, state, profiles, profileMap, t }) {
   const button = (name, value, active, icon, label) =>
     `<button type="button" class="wow-pick${active ? " active" : ""}" data-pick="${name}" data-value="${esc(value)}" title="${esc(label)}">` +
     `${icon ? `<i class="fa-solid ${icon}"></i>` : ""}<span>${esc(label)}</span></button>`;
+  // The world's Threshold profile for full walls and for fences and railings (rooms and chains).
+  const wallSelect = key =>
+    `<label class="wow-profile">${esc(t(`WOW.Palette.WallProfile.${key}`))}
+      <select name="wallProfile" data-key="${key}"><option value="">${esc(t("WOW.RoomPanel.NoProfile"))}</option>${(profiles ?? [])
+        .map(p => `<option value="${esc(p)}"${profileMap?.[key] === p ? " selected" : ""}>${esc(p)}</option>`)
+        .join("")}</select></label>`;
+  const walls = profiles ? wallSelect("wall") + wallSelect("fence") : "";
+  if (tool === "rect" || tool === "polygon") return `${walls}<p class="hint">${esc(t("WOW.Palette.WallProfileHint"))}</p>`;
   if (tool === "chain") {
     return `<div class="wow-row">${Object.keys(CHAIN_PRESETS)
       .map(p => button("preset", p, state.preset === p, PRESET_ICONS[p], t(`WOW.Palette.Preset.${p}`)))
-      .join("")}</div><p class="hint">${esc(t("WOW.Palette.ChainHint"))}</p>`;
+      .join("")}</div>${walls}<p class="hint">${esc(t("WOW.Palette.ChainHint"))}</p>`;
   }
   const kinds = OPENING_KINDS.map(k => button("kind", k, state.kind === k, KIND_ICONS[k], t(`WOW.Opening.Kind.${k}`))).join("");
   const widths = OPENING_WIDTHS.map(w =>
@@ -186,6 +198,14 @@ function getPaletteClass() {
       content.querySelector("[name=double]")?.addEventListener("change", async ev => {
         await setPalette({ double: ev.target.checked });
       });
+      for (const el of content.querySelectorAll("[name=wallProfile]")) {
+        el.addEventListener("change", async ev => {
+          const map = { ...getOpeningProfiles(), [el.dataset.key]: ev.target.value || null };
+          await game.settings.set(MODULE_ID, "openingProfiles", map);
+          // Walls of every room that has no profile of its own follow the new default.
+          if (canvas.scene) await enqueue(canvas.scene, () => rebuild(canvas.scene));
+        });
+      }
       content.querySelector("[name=profile]")?.addEventListener("change", async ev => {
         const map = { ...getOpeningProfiles(), [getPalette().kind]: ev.target.value || null };
         await game.settings.set(MODULE_ID, "openingProfiles", map);
@@ -213,6 +233,17 @@ function getPaletteClass() {
         if (state.selectedId) await updateConnector(scene, state.selectedId, { seconds: v });
         else await setPalette({ transitSeconds: v });
         after();
+      });
+      const setTexture = async path => {
+        const texture = String(path ?? "").trim() || null;
+        if (state.selectedId) await updateConnector(scene, state.selectedId, { texture });
+        else await setPalette({ transitTexture: texture ?? "" });
+        after();
+      };
+      content.querySelector("[name=transitTexture]")?.addEventListener("change", ev => setTexture(ev.target.value));
+      content.querySelector("[data-action=pickTexture]")?.addEventListener("click", () => {
+        const Picker = foundry.applications?.apps?.FilePicker?.implementation ?? globalThis.FilePicker;
+        new Picker({ type: "image", current: content.querySelector("[name=transitTexture]").value, callback: setTexture }).render(true);
       });
       content.querySelector("[data-action=deleteConnector]")?.addEventListener("click", async () => {
         if (canvas.weaver) canvas.weaver.selectedConnector = null;

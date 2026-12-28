@@ -315,8 +315,8 @@ export function getWeaverLayerClass() {
         ui.notifications.warn(game.i18n.localize("WOW.Transit.NoLevelAbove"));
         return null;
       }
-      const { transitKind: kind, transitSeconds: seconds } = getPalette();
-      const made = await addConnector(canvas.scene, { kind, ...drawn, from: level.id, to: above.id, seconds });
+      const { transitKind: kind, transitSeconds: seconds, transitTexture: texture } = getPalette();
+      const made = await addConnector(canvas.scene, { kind, ...drawn, from: level.id, to: above.id, seconds, texture });
       this.selectedConnector = made?.id ?? null;
       refreshPalette("transit");
       return made;

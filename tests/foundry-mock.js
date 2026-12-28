@@ -84,6 +84,7 @@ export class MockScene {
     this.walls = new MockCollection(walls.map(w => new MockWall(w)).map(w => [w.id, w]));
     for (const w of this.walls.values()) w.parent = this;
     this.regions = new MockCollection();
+    this.tiles = new MockCollection();
     this.calls = [];
   }
   getFlag(scope, key) { return this.flags[scope]?.[key]; }
@@ -101,9 +102,10 @@ export class MockScene {
   async createEmbeddedDocuments(type, data, options = {}) {
     await this.#wait();
     this.calls.push({ op: "create", type, options });
-    if (type === "Region") {
+    if (type === "Region" || type === "Tile") {
+      const into = type === "Region" ? this.regions : this.tiles;
       const made = data.map(d => Object.assign(new MockWall(d), { parent: this }));
-      for (const r of made) this.regions.set(r.id, r);
+      for (const r of made) into.set(r.id, r);
       return made;
     }
     const made = data.map(d => new MockWall(d));
@@ -122,8 +124,8 @@ export class MockScene {
   async deleteEmbeddedDocuments(type, ids, options = {}) {
     await this.#wait();
     this.calls.push({ op: "delete", type, options });
-    if (type === "Region") {
-      for (const id of ids) this.regions.delete(id);
+    if (type === "Region" || type === "Tile") {
+      for (const id of ids) (type === "Region" ? this.regions : this.tiles).delete(id);
       return ids;
     }
     const gone = ids.map(id => this.walls.get(id));
