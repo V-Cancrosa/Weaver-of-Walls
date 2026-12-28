@@ -113,6 +113,8 @@ export function textureOf(connector, end) {
 /**
  * The Tile under one end of a connector. Turned toward `dir`: for east and west the tile is laid
  * out tall and rotated a quarter, so that once turned it covers the rectangle exactly.
+ * V14 places a tile by its origin, the texture's anchor (the centre), not by its top-left corner
+ * as V13 did: x and y are the rectangle's centre.
  * Ladders have no direction; they lie along the rectangle's longer side.
  */
 export function tileData(connector, end, elevation = 0) {
@@ -126,9 +128,9 @@ export function tileData(connector, end, elevation = 0) {
   const [tw, th] = quarter ? [h, w] : [w, h];
   const [cx, cy] = [(x0 + x1) / 2, (y0 + y1) / 2];
   return {
-    texture: { src },
-    x: Math.round(cx - tw / 2),
-    y: Math.round(cy - th / 2),
+    texture: { src, anchorX: 0.5, anchorY: 0.5 },
+    x: Math.round(cx),
+    y: Math.round(cy),
     width: tw,
     height: th,
     rotation,

@@ -187,10 +187,12 @@ test("each end gets Weaver's texture, turned the way the stairs lead; ladders li
   const { tileData, textureOf } = await import("../scripts/levels/connectors.js");
   const up = tileData(stairs(), "from", 0);
   assert.equal(up.texture.src, "modules/weaver-of-walls/assets/textures/stairs.svg");
-  assert.deepEqual([up.x, up.y, up.width, up.height, up.rotation, up.levels], [100, 100, 100, 300, 0, ["g"]]);
+  // V14: a tile stands on its origin, the centre of the rectangle (seen in Foundry: top-left was taken as the centre).
+  assert.deepEqual([up.x, up.y, up.width, up.height, up.rotation, up.levels], [150, 250, 100, 300, 0, ["g"]]);
+  assert.deepEqual([up.texture.anchorX, up.texture.anchorY], [0.5, 0.5]);
   // East-going stairs 300 wide, 100 tall: laid out tall and turned a quarter round the centre (250, 150).
   const east = tileData(stairs({ rect: [100, 100, 400, 200], dir: "e" }), "to", 10);
-  assert.deepEqual([east.x, east.y, east.width, east.height, east.rotation, east.elevation, east.levels], [200, 0, 100, 300, 90, 10, ["f"]]);
+  assert.deepEqual([east.x, east.y, east.width, east.height, east.rotation, east.elevation, east.levels], [250, 150, 100, 300, 90, 10, ["f"]]);
   assert.equal(tileData(stairs({ dir: "s" }), "from").rotation, 180);
   const ladder = stairs({ kind: "ladder", rect: [0, 0, 300, 100], dir: "n" });
   assert.equal(tileData(ladder, "from").rotation, 90, "along the long side");

@@ -74,6 +74,7 @@ Dziennik projektu: ustalenia z rozmów, żeby nie ginęły między sesjami. Aktu
 | 0.4.1 | 2026-12-28 | Pokoje wielokondygnacyjne: silnik liczy kształty per poziom (`onLevel`, `computeShapes(rooms, clipper, level)`), te same odcinki tych samych pokoi scalane w jedną ścianę z wieloma `levels`; pustka na wyższych kondygnacjach, poręcz (ruch 20, reszta 0) między pustką a pokojem w niej (nie na obrysie pustki), `room.railing=false` wyłącza; otwór ma `level` (domyślnie najniższa kondygnacja); `visibility.levels` wyższych kondygnacji dostaje niższe; ściany zmieniają `levels` przy zmianie wysokości pokoju. Panel pokoju: kondygnacje, poręcz. |
 | 0.5.0 | 2026-12-28 | Przejścia (V14): `connectors` w flagach sceny (`{id, kind, rect, dir, from, to, seconds}`); narzędzie Przejście (paleta = też ustawienia zaznaczonego, Delete, Ctrl+Z przez wpis `connectors` w undo); dwa regiony na przejście z zachowaniem `weaver-of-walls.transit` (`documentTypes.RegionBehavior`, `socket: true`), `syncRegions` dorabia/usuwa; poręcz schodów to ukryty ciąg `connector:<id>` dokładany w `rebuild`; przebieg: `tokenMoveIn` → socket → aktywny MG trzyma token (flaga `transit`, blokada `preUpdateToken`), pasek u właściciela i MG (Przerwij), po czasie `level/x/y/elevation`, flaga `arrived` chroni przed powrotem; usunięty poziom zabiera przejścia. |
 | 0.5.1 | 2026-12-28 | Tekstury: `assets/textures/{stairs,ladder,hatch,trapdoor}.svg` (własne, wektorowe; katalog należy do czatu budowy), `tileData` (obrót wg `dir`, przy e/w kafel wysoki obrócony o 90°, drabina wzdłuż dłuższego boku), `syncTiles` obok `syncRegions`, `connector.texture` = własny obraz na oba końce, `ensureTiles` przy `canvasReady` (sceny z 0.5.0). Ściany: `wallProfile` — `room.wall.threshold` null → domyślny ze świata (`openingProfiles.wall` dla pełnych, `.fence` dla move>0 i sight 0), `"none"` = bez; bez zgadywania po nazwach (stare sceny bez zmian). Paleta Prostokąt/Wielokąt (tylko z Threshold) i Ciąg: dwa wybory profilu. |
+| 0.5.2 | 2026-12-28 | Poprawka po nagraniu autora: w V14 `x/y` kafla to jego punkt zaczepienia (środek przy `anchor 0.5`), w V13 lewy górny róg — `tileData` daje środek prostokąta i jawny anchor 0.5. Stare kafle wymienia `ensureTiles` (inna sygnatura pozycji). Winda przesunięta na 0.5.3. |
 
 ## Lista kontrolna 0.2 (do sprawdzenia w Foundry przez autora — w środowisku Claude nie ma Foundry)
 
@@ -126,7 +127,8 @@ Projekt: `docs/superpowers/specs/2026-12-28-levels-0.4.md`. Domyślnie 3 m na ko
 - Wynik testów 0.5.0: przechodzi; brak tekstur schodów, ściany też mogłyby mieć.
 - Tekstury przejść: własne SVG Weavera + możliwość podmiany na własny obraz.
 - Tekstury ścian przez profile Threshold (bez własnego rysowania).
-- Tekstury jako 0.5.1, winda przesunięta na 0.5.2.
+- Tekstury jako 0.5.1, winda przesunięta na 0.5.2 (po poprawce kafli 0.5.2 — na 0.5.3).
+- Nagranie testu 0.5.1: przełączanie schody/drabina/zapadnia i tekstury działają; kafle przesunięte o pół rozmiaru w lewo i w górę → poprawka 0.5.2.
 
 ## Lista kontrolna 0.5.1 (do sprawdzenia w Foundry V14 przez autora)
 
@@ -184,4 +186,4 @@ Projekt: `docs/superpowers/specs/2026-12-28-levels-0.4.md`. Domyślnie 3 m na ko
 ## Następne kroki
 
 1. Silnik kształtów: **wbudowany ClipperLib Foundry** (decyzja 2026-12-05). Projekt: `docs/superpowers/specs/2026-12-05-weaver-of-walls-design.md` (zaakceptowany 2026-12-05).
-2. ~~0.2 pokoje~~ · ~~0.3 otwory i ciągi~~ (czeka na sprawdzenie w Foundry; cięcie zwykłych ścian w 0.3.4) · 0.4 poziomy (~~0.4.0 kreator pięter~~; ~~0.4.1 pokoje wielokondygnacyjne, pustka, poręcze~~; czeka na sprawdzenie w Foundry) · 0.5 przejścia (~~0.5.0 schody, drabina, zapadnia~~ — sprawdzone; ~~0.5.1 tekstury schodów i ścian~~; 0.5.2 winda) · 0.6 kształty.
+2. ~~0.2 pokoje~~ · ~~0.3 otwory i ciągi~~ (czeka na sprawdzenie w Foundry; cięcie zwykłych ścian w 0.3.4) · 0.4 poziomy (~~0.4.0 kreator pięter~~; ~~0.4.1 pokoje wielokondygnacyjne, pustka, poręcze~~; czeka na sprawdzenie w Foundry) · 0.5 przejścia (~~0.5.0 schody, drabina, zapadnia~~ — sprawdzone; ~~0.5.1 tekstury schodów i ścian~~; ~~0.5.2 poprawka kafli~~; 0.5.3 winda) · 0.6 kształty.
