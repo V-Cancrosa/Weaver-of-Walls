@@ -2,6 +2,17 @@
 
 Dziennik projektu: ustalenia z rozmów, żeby nie ginęły między sesjami. Aktualizuj przy każdej decyzji i każdym wydaniu.
 
+## Podział między czatami (ustalone 2026-12-27)
+
+| Czat | Odpowiada za | Nie rusza |
+|---|---|---|
+| **Czat budowy** (pokoje, otwory, poziomy) | `scripts/rooms`, `scripts/geometry`, `scripts/canvas`, `scripts/ui` poza przewodnikiem, `lang` dla narzędzi, testy mechaniki; prowadzi ten plik | grafik, opisu modułu, okna przewodnika |
+| **Wątek projektu** (marka, przewodnik) | `assets/media`, `tools/media`, README i opis w `module.json`, `scripts/ui/guide.js`, `scripts/ui/draft.js`, `styles/guide.css`, `docs/guide.*.html` w warstwie wyglądu | `scripts/rooms`, `scripts/geometry`, `scripts/canvas` |
+
+- Kto wydaje wersję, dopisuje ją do tabeli **Wydania** poniżej (jedna linijka: co i czy zmienia mechanikę).
+- Treść przewodnika o działaniu narzędzi pisze czat budowy (wie, jak działa); wątek projektu może ją przeredagować bez zmiany sensu.
+- Przed pracą: `git pull` i rzut oka na tabelę wydań — żeby nie zgadywać, co zmienił drugi czat.
+
 ## Relacje z innymi projektami
 
 - **Threshold** (V-Cancrosa/Threshold-Forge-Module, id `threshold`): Weaver **tylko korzysta** z jego publicznego API
@@ -55,6 +66,8 @@ Dziennik projektu: ustalenia z rozmów, żeby nie ginęły między sesjami. Aktu
 | 0.2.1 | 2026-12-06 | Poprawka: grupa narzędzi nie aktywowała warstwy kanwy (V13+ wymaga `onChange` w kontrolce, który woła `canvas.weaver.activate()`). Objaw: narzędzia widoczne, nic się nie rysuje. |
 | 0.2.2 | 2026-12-07 | Poprawka: chwyt narożnika liczony od `event.interactionData.origin` (Foundry startuje przeciąganie dopiero po ~10 px ekranu, więc wskaźnik był już poza uchwytem → przesuwał się cały pokój); promień uchwytu min. 12 px ekranu. Nowe: Alt na narożniku prostokąta = tylko ten narożnik (pokój → wielokąt). |
 | 0.3.0 | 2026-12-08 | Otwory (drzwi/okno/kraty/przejście, szerokość w kratkach lub cała ściana, dwuskrzydłowe, profile Threshold per rodzaj), ciągi ścian (mur/płot/niski murek), paleta narzędzi, panel otworu. Stan drzwi nie jest już nadpisaniem (M4). |
+| 0.3.1 | 2026-12-22 | (wątek projektu) Nowy baner, ikona i diegetyczny opis modułu. Bez zmian mechaniki. |
+| 0.3.2 | 2026-12-27 | (wątek projektu) Nowe okno przewodnika: arkusz kreślarski do rysowania na próbę (`scripts/ui/draft.js`, `styles/guide.css`). Bez zmian mechaniki. |
 
 ## Lista kontrolna 0.2 (do sprawdzenia w Foundry przez autora — w środowisku Claude nie ma Foundry)
 
