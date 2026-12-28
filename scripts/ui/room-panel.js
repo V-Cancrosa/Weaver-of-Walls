@@ -2,6 +2,8 @@ import { MODULE_ID, WALL_FIELDS } from "../core/constants.js";
 import { thresholdAPI } from "../core/threshold-bridge.js";
 import { getRooms, updateRoom } from "../rooms/room-store.js";
 import { restoreRoomWalls } from "../rooms/wall-watch.js";
+import { isChain } from "../rooms/layout.js";
+import { applyLookDown } from "../levels/floor-ops.js";
 
 /** The room panel: name, wall settings, Threshold profile, and taking back hand-edited walls. */
 
@@ -15,7 +17,11 @@ const CHOICES = {
   sound: [[20, "Normal"], [10, "Limited"], [30, "Proximity"], [40, "Distance"], [0, "None"]]
 };
 
-export function renderRoomPanelHTML({ room, profiles, counts, t }) {
+/**
+ * @param {object} args
+ * @param {{max: number}|null} [args.storeys]  V14 rooms: how many storeys the room can span (null: not shown)
+ */
+export function renderRoomPanelHTML({ room, profiles, counts, t, storeys = null }) {
   const select = field => `
     <div class="form-group">
       <label>${esc(t(`WOW.RoomPanel.${field}`))}</label>
@@ -43,6 +49,12 @@ export function renderRoomPanelHTML({ room, profiles, counts, t }) {
       <input type="text" name="name" value="${esc(room.name)}">
     </div>
     <fieldset><legend>${esc(t("WOW.RoomPanel.Walls"))}</legend>${WALL_FIELDS.map(select).join("")}${profile}</fieldset>
+    ${storeys ? `<fieldset><legend>${esc(t("WOW.RoomPanel.Levels"))}</legend>
+      <div class="form-group"><label>${esc(t("WOW.RoomPanel.Storeys"))}</label>
+        <input type="number" name="storeys" min="1" max="${storeys.max}" step="1" value="${room.levels?.length || 1}"></div>
+      <p class="hint">${esc(t("WOW.RoomPanel.StoreysHint"))}</p>
+      <div class="form-group"><label><input type="checkbox" name="railing"${room.railing === false ? "" : " checked"}> ${esc(t("WOW.RoomPanel.Railing"))}</label></div>
+      <p class="hint">${esc(t("WOW.RoomPanel.RailingHint"))}</p></fieldset>` : ""}
     ${restore}
     <footer class="form-footer"><button type="submit"><i class="fa-solid fa-check"></i> ${esc(t("WOW.RoomPanel.Save"))}</button></footer>`;
 }
@@ -52,7 +64,13 @@ export function readRoomPanelForm(data) {
   const wall = Object.fromEntries(WALL_FIELDS.map(f => [f, Number(data[f])]));
   // Without Threshold the field isn't shown: keep the room's profile as it is.
   if ("threshold" in data) wall.threshold = data.threshold ? String(data.threshold) : null;
-  return { name: String(data.name ?? "").trim(), wall };
+  const out = { name: String(data.name ?? "").trim(), wall };
+  // The storeys fields are shown on V14 only; a form without them leaves both as they are.
+  if ("storeys" in data) {
+    out.storeys = Math.max(1, Math.round(Number(data.storeys) || 1));
+    out.railing = Boolean(data.railing);
+  }
+  return out;
 }
 
 function wallCounts(scene, roomId) {
@@ -91,7 +109,10 @@ function getPanelClass() {
       if (!room) return "";
       const api = thresholdAPI();
       const profiles = api?.profiles?.list ? [...api.profiles.list()] : null;
-      return renderRoomPanelHTML({ room, profiles, counts: wallCounts(this.options.scene, room.id), t: k => game.i18n.localize(k) });
+      const scene = this.options.scene;
+      const levels = Array.from(scene.levels ?? []);
+      const storeys = levels.length && room.levels?.length && !isChain(room) ? { max: levels.length } : null;
+      return renderRoomPanelHTML({ room, profiles, counts: wallCounts(scene, room.id), t: k => game.i18n.localize(k), storeys });
     }
 
     _replaceHTML(result, content) {
@@ -104,8 +125,10 @@ function getPanelClass() {
     }
 
     static async #onSubmit(event, form, formData) {
-      const { name, wall } = readRoomPanelForm(formData.object);
-      await updateRoom(this.options.scene, this.options.roomId, { name: name || undefined, wall });
+      const { name, wall, storeys, railing } = readRoomPanelForm(formData.object);
+      const scene = this.options.scene;
+      await updateRoom(scene, this.options.roomId, { name: name || undefined, wall, storeys, railing });
+      if (storeys > 1) await applyLookDown(scene, getRooms(scene));
       canvas.weaver?.refresh();
     }
   };

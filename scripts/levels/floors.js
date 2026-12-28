@@ -1,4 +1,4 @@
-import { levelKey } from "../rooms/layout.js";
+import { onLevel } from "../rooms/layout.js";
 
 /**
  * Pure helpers for floors (V14 scene levels): storey height in scene units, where a new level
@@ -62,11 +62,11 @@ export function sourceLevel(levels, currentId) {
 /** Same outline, whatever vertex it starts from. */
 const sameOutline = (a, b) => JSON.stringify(a.map(String).sort()) === JSON.stringify(b.map(String).sort());
 
-/** Rooms and chains of level `fromId` that `toId` does not have yet (same outline, same kind). */
+/** Rooms and chains of level `fromId` that `toId` does not have yet (not spanning it, no same outline there). */
 export function suggestedRooms(rooms, fromId, toId) {
-  const there = rooms.filter(r => levelKey(r) === toId);
+  const there = rooms.filter(r => onLevel(r, toId));
   return rooms.filter(
-    r => levelKey(r) === fromId && !there.some(t => t.source.kind === r.source.kind && sameOutline(t.source.points, r.source.points))
+    r => onLevel(r, fromId) && !onLevel(r, toId) && !there.some(t => t.source.kind === r.source.kind && sameOutline(t.source.points, r.source.points))
   );
 }
 
@@ -96,4 +96,43 @@ export function pruneLevels(rooms, liveIds) {
     else kept.push(left.length === levels.length ? room : { ...room, levels: left });
   }
   return { rooms: kept, removed };
+}
+
+/** Levels from the lowest up. */
+export const levelsUpward = levels => [...levels].sort((a, b) => elevationOf(a).bottom - elevationOf(b).bottom);
+
+/**
+ * The levels of a room `n` storeys tall standing on `baseId`: that level and the ones above it,
+ * bottom first. Null when the scene has not enough levels above.
+ */
+export function storeyLevels(levels, baseId, n) {
+  const up = levelsUpward(levels);
+  const i = up.findIndex(l => l.id === baseId);
+  if (i < 0 || n < 1) return null;
+  const ids = up.slice(i, i + n).map(l => l.id);
+  return ids.length === n ? ids : null;
+}
+
+/**
+ * Levels that must see the storeys below them through a tall room's void: each upper storey of
+ * a room spanning several gets the room's lower storeys in `visibility.levels` (added, never removed).
+ * @param {{id: string, visibility?: {levels?: Iterable<string>}}[]} levels
+ * @returns {{_id: string, "visibility.levels": string[]}[]}
+ */
+export function lookDownChanges(rooms, levels) {
+  const want = new Map();
+  for (const room of rooms) {
+    const ids = room.levels ?? [];
+    for (let i = 1; i < ids.length; i++) {
+      if (!want.has(ids[i])) want.set(ids[i], new Set());
+      for (const lower of ids.slice(0, i)) want.get(ids[i]).add(lower);
+    }
+  }
+  const changes = [];
+  for (const level of levels) {
+    const has = new Set(level.visibility?.levels ?? []);
+    const add = [...(want.get(level.id) ?? [])].filter(id => !has.has(id) && levels.some(l => l.id === id));
+    if (add.length) changes.push({ _id: level.id, "visibility.levels": [...has, ...add] });
+  }
+  return changes;
 }

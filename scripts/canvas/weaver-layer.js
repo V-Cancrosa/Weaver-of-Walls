@@ -1,7 +1,7 @@
 import { LOG_PREFIX, MODULE_ID } from "../core/constants.js";
 import { rectPoints } from "../geometry/shapes.js";
 import { snapPoint } from "../geometry/snapping.js";
-import { computeShapes, isChain, levelKey } from "../rooms/layout.js";
+import { computeShapes, isChain, isVoidOn, levelKey, onLevel as roomOnLevel } from "../rooms/layout.js";
 import { hasLevels } from "../rooms/rebuild.js";
 import { copyRoomsToLevel, addChain, addOpening, addRoom, deleteOpening, deleteRoom, findOpening, getRooms, moveRoom, reshapeRoom, updateOpening } from "../rooms/room-store.js";
 import { undo } from "../rooms/undo.js";
@@ -70,7 +70,7 @@ const weaverWalls = () => Array.from(canvas.scene.walls).filter(w => weaverFlag(
 /** The room or chain under the point: chains first (they are thin), then room shapes. */
 function pickAt(rooms, point, key) {
   const tol = handleTolerance();
-  const chain = rooms.find(r => isChain(r) && levelKey(r) === key && onPolyline(r.source.points, point, tol));
+  const chain = rooms.find(r => isChain(r) && roomOnLevel(r, key) && onPolyline(r.source.points, point, tol));
   return chain?.id ?? roomAt(rooms.filter(r => !isChain(r)), point, key);
 }
 
@@ -80,7 +80,7 @@ function openingAt(rooms, point, key) {
   const hit = nearestWall(weaverWalls().filter(w => weaverFlag(w).opening), point, tol);
   if (hit) return weaverFlag(hit.wall).opening;
   for (const room of rooms) {
-    if (levelKey(room) !== key) continue;
+    if (!roomOnLevel(room, key)) continue;
     for (const op of room.openings ?? []) if (Math.hypot(op.at[0] - point[0], op.at[1] - point[1]) <= tol) return op.id;
   }
   return null;
@@ -220,8 +220,8 @@ export function getWeaverLayerClass() {
       if (activeTool() === "floor") this.#drawSuggestion(g);
       refreshPalette("floor");
       const key = levelKey({ levels: currentLevels() });
-      const rooms = getRooms(canvas.scene).filter(r => levelKey(r) === key);
-      const shapes = computeShapes(rooms);
+      const rooms = getRooms(canvas.scene).filter(r => roomOnLevel(r, key));
+      const shapes = computeShapes(rooms, undefined, key);
       const scale = 1 / (canvas.stage.scale.x || 1);
       for (const room of rooms) {
         const isSel = room.id === this.selected;
@@ -232,7 +232,8 @@ export function getWeaverLayerClass() {
         }
         for (const piece of shapes.get(room.id) ?? []) {
           g.lineStyle(isSel ? 3 * scale : 1.5 * scale, COLOR.room, isSel ? 1 : 0.6);
-          g.beginFill(COLOR.room, isSel ? 0.18 : 0.06);
+          // The upper storey of a tall room is a void: outline only, no floor.
+          g.beginFill(COLOR.room, isVoidOn(room, key) ? 0 : isSel ? 0.18 : 0.06);
           for (const ring of [piece.outer, ...piece.holes]) g.drawPolygon(ring.flat());
           g.endFill();
         }
@@ -514,7 +515,7 @@ export function getWeaverLayerClass() {
             }
           } else if (aim?.place) {
             try {
-              const op = await addOpening(canvas.scene, aim.roomId, { kind, width, double: kind === "door" && width !== 1 && double, at: aim.place.at });
+              const op = await addOpening(canvas.scene, aim.roomId, { kind, width, double: kind === "door" && width !== 1 && double, at: aim.place.at, level: currentLevels()[0] ?? null });
               this.selectedOpening = op?.id ?? null;
             } catch (err) {
               console.error(`${LOG_PREFIX} Opening could not be added.`, err);

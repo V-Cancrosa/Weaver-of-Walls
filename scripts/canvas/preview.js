@@ -1,6 +1,6 @@
 import { rectPoints } from "../geometry/shapes.js";
 import { buildSegments } from "../geometry/segments.js";
-import { bbox, boxesTouch, computeShapes, levelKey } from "../rooms/layout.js";
+import { bbox, boxesTouch, computeShapes, onLevel } from "../rooms/layout.js";
 
 /** Pure helpers behind the canvas tools: what a drawn room would become, and hit tests. */
 
@@ -13,13 +13,13 @@ const CANDIDATE = "__candidate__";
  * @param {{points: number[][], levels: string[]}} candidate
  */
 export function previewModel(rooms, { points, levels }, clipper = globalThis.ClipperLib) {
-  const key = levelKey({ levels });
+  const level = levels?.[0] ?? "";
   // Only rooms touching the candidate's box can change it or share a wall with it.
   const box = bbox(points);
-  const group = rooms.filter(r => levelKey(r) === key && boxesTouch(bbox(r.source.points), box));
+  const group = rooms.filter(r => onLevel(r, level) && boxesTouch(bbox(r.source.points), box));
   const order = Math.max(0, ...group.map(r => r.order)) + 1;
   const all = [...group, { id: CANDIDATE, order, levels, source: { kind: "polygon", points } }];
-  const shapes = computeShapes(all, clipper);
+  const shapes = computeShapes(all, clipper, level);
   const pieces = shapes.get(CANDIDATE) ?? [];
   const segments = pieces.length
     ? buildSegments(shapes)
@@ -41,8 +41,7 @@ function inRing([x, y], ring) {
 
 /** The id of the room whose actual shape covers the point on the given level group, or null. */
 export function roomAt(rooms, point, key, clipper = globalThis.ClipperLib) {
-  const group = rooms.filter(r => levelKey(r) === key);
-  for (const [id, pieces] of computeShapes(group, clipper)) {
+  for (const [id, pieces] of computeShapes(rooms, clipper, key)) {
     if (pieces.some(p => inRing(point, p.outer) && !p.holes.some(h => inRing(point, h)))) return id;
   }
   return null;

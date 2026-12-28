@@ -69,7 +69,13 @@
       "ProfileHint": "Nadawany ścianom tego pokoju. Aby zdjąć profil ze ściany, użyj zakładki Threshold w oknie ściany.",
       "Taken": "Ściany poprawione lub usunięte ręcznie",
       "Restore": "Oddaj je pokojowi",
-      "Save": "Zapisz"
+      "Save": "Zapisz",
+      "Levels": "Kondygnacje",
+      "Storeys": "Wysokość pokoju (kondygnacje)",
+      "StoreysHint": "Pokój na kilka kondygnacji stoi na swoim poziomie i obejmuje poziomy nad nim (hala, stodoła, szyb). Wyżej jego wnętrze to pustka: pokój narysowany tam w środku (strych, antresola) dostaje od strony pustki poręcz.",
+      "Railing": "Poręcz od strony pustki",
+      "RailingHint": "Dotyczy tego pokoju, gdy stoi w pustce wyższego pokoju: poręcz blokuje ruch, przepuszcza wzrok, światło i dźwięk. Bez niej krawędź dostaje zwykłe ściany pokoju.",
+      "NoLevelsAbove": "Scena nie ma tylu poziomów nad tym pokojem ({n}). Dodaj piętro narzędziem Piętro."
     },
     "Chain": {
       "DefaultName": "Ciąg ścian {n}",
