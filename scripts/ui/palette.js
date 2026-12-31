@@ -5,7 +5,7 @@ import { FLOOR_PRESETS, storeyLevels, toSceneUnits, unitSystem as unitSystemOf }
 import { createFloor, floorHeight, nextFloorName, setFloorHeight } from "../levels/floor-ops.js";
 import { enqueue } from "../rooms/queue.js";
 import { rebuild } from "../rooms/rebuild.js";
-import { CONNECTOR_KINDS, TRANSIT_SECONDS } from "../levels/connectors.js";
+import { CONNECTOR_KINDS, CONNECTOR_MATERIALS, MULTI_STOP, TRANSIT_SECONDS } from "../levels/connectors.js";
 import { deleteConnector, getConnectors, updateConnector } from "../levels/connector-store.js";
 
 /**
@@ -14,7 +14,7 @@ import { deleteConnector, getConnectors, updateConnector } from "../levels/conne
  * variant. The choice is remembered per user.
  */
 
-export const DEFAULT_PALETTE = Object.freeze({ kind: "door", width: 1, double: false, preset: "wall", transitKind: "stairs", transitSeconds: null, transitTexture: "", transitStops: 2 });
+export const DEFAULT_PALETTE = Object.freeze({ kind: "door", width: 1, double: false, preset: "wall", transitKind: "stairs", transitSeconds: null, transitTexture: "", transitStops: 2, transitMaterial: {} });
 let memory = { ...DEFAULT_PALETTE };
 
 const esc = value => String(value ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -68,7 +68,8 @@ export function renderFloorHTML(floor, t) {
     ${suggestion}<p class="hint">${esc(t("WOW.Palette.FloorHint"))}</p>`;
 }
 
-const TRANSIT_ICONS = { stairs: "fa-stairs", ladder: "fa-grip-lines-vertical", trapdoor: "fa-square-caret-down", lift: "fa-elevator" };
+const TRANSIT_ICONS = { stairs: "fa-stairs", ladder: "fa-grip-lines-vertical", trapdoor: "fa-square-caret-down", lift: "fa-elevator", shaft: "fa-arrows-up-down" };
+const MATERIAL_ICONS = { wood: "fa-tree", stone: "fa-cubes-stacked", metal: "fa-gears" };
 
 /**
  * The transit tool's palette: the kind and time of the next stairs, ladder or trapdoor, or of the
@@ -81,11 +82,14 @@ export function renderTransitHTML(state, t) {
   ).join("");
   const head = state.selected ? `<p class="wow-label">${esc(t("WOW.Transit.Selected"))}</p>` : "";
   const remove = state.selected ? `<button type="button" data-action="deleteConnector"><i class="fa-solid fa-trash"></i> ${esc(t("WOW.Transit.Delete"))}</button>` : "";
-  const stops = state.kind === "lift"
-    ? `<label class="wow-field">${esc(t("WOW.Transit.Stops"))} <input type="number" name="transitStops" min="2" max="${esc(state.maxStops)}" step="1" value="${esc(state.stops)}"></label><p class="hint">${esc(t("WOW.Transit.LiftHint"))}</p>`
+  const materials = (CONNECTOR_MATERIALS[state.kind] ?? [])
+    .map(m => `<button type="button" class="wow-pick${m === state.material ? " active" : ""}" data-transit-material="${m}" title="${esc(t(`WOW.Transit.Material.${m}`))}"><i class="fa-solid ${MATERIAL_ICONS[m]}"></i><span>${esc(t(`WOW.Transit.Material.${m}`))}</span></button>`)
+    .join("");
+  const stops = MULTI_STOP.includes(state.kind)
+    ? `<label class="wow-field">${esc(t("WOW.Transit.Stops"))} <input type="number" name="transitStops" min="2" max="${esc(state.maxStops)}" step="1" value="${esc(state.stops)}"></label><p class="hint">${esc(t(state.kind === "shaft" ? "WOW.Transit.ShaftHint" : "WOW.Transit.LiftHint"))}</p>`
     : "";
   const warn = state.hasAbove ? "" : `<p class="hint">${esc(t("WOW.Transit.NoLevelAbove"))}</p>`;
-  return `${head}<div class="wow-row">${kinds}</div>
+  return `${head}<div class="wow-row">${kinds}</div><div class="wow-row">${materials}</div>
     <label class="wow-field">${esc(t("WOW.Transit.Seconds"))} <input type="number" name="transitSeconds" min="0" max="60" step="0.5" value="${esc(state.seconds)}"></label>
     <label class="wow-field">${esc(t("WOW.Transit.Texture"))}
       <span class="wow-row"><input type="text" name="transitTexture" placeholder="${esc(t("WOW.Transit.TextureDefault"))}" value="${esc(state.texture ?? "")}"><button type="button" data-action="pickTexture" title="${esc(t("WOW.Transit.Texture"))}"><i class="fa-solid fa-file-image"></i></button></span></label>
@@ -99,7 +103,7 @@ export function renderTransitHTML(state, t) {
 function kindChange(c, kind, scene) {
   const changes = { kind, seconds: TRANSIT_SECONDS[kind] };
   if (!c) return changes;
-  if (kind === "lift") changes.stops = c.stops?.length ? c.stops : [c.from, c.to];
+  if (MULTI_STOP.includes(kind)) changes.stops = c.stops?.length ? c.stops : [c.from, c.to];
   else if (c.stops?.length) Object.assign(changes, { stops: null, to: c.stops[1] ?? c.to });
   void scene;
   return changes;
@@ -117,8 +121,9 @@ function transitState(scene) {
   // A lift's stops count from its bottom level (or the viewed one for the next lift) up.
   const base = sel ? up.findIndex(l => l.id === sel.from) : i;
   const maxStops = Math.max(2, base >= 0 ? up.length - base : 2);
-  const stops = sel?.kind === "lift" ? (sel.stops?.length ?? 2) : Math.min(p.transitStops ?? 2, maxStops);
-  return { kind, seconds: sel?.seconds ?? p.transitSeconds ?? TRANSIT_SECONDS[kind], texture: sel ? (sel.texture ?? "") : p.transitTexture, stops, maxStops, selected: Boolean(sel), selectedId: sel?.id ?? null, hasAbove: Boolean(sel) || (i >= 0 && i < up.length - 1) };
+  const stops = MULTI_STOP.includes(sel?.kind) ? (sel.stops?.length ?? 2) : Math.min(p.transitStops ?? 2, maxStops);
+  const material = sel ? (CONNECTOR_MATERIALS[kind]?.includes(sel.material) ? sel.material : CONNECTOR_MATERIALS[kind]?.[0]) : (CONNECTOR_MATERIALS[kind]?.includes(p.transitMaterial?.[kind]) ? p.transitMaterial[kind] : CONNECTOR_MATERIALS[kind]?.[0]);
+  return { kind, material, seconds: sel?.seconds ?? p.transitSeconds ?? TRANSIT_SECONDS[kind], texture: sel ? (sel.texture ?? "") : p.transitTexture, stops, maxStops, selected: Boolean(sel), selectedId: sel?.id ?? null, hasAbove: Boolean(sel) || (i >= 0 && i < up.length - 1) };
 }
 
 /** What the GM typed for the next floor, kept while the palette re-draws. */
@@ -254,6 +259,14 @@ function getPaletteClass() {
         else await setPalette({ transitSeconds: v });
         after();
       });
+      for (const el of content.querySelectorAll("[data-transit-material]")) {
+        el.addEventListener("click", async () => {
+          const material = el.dataset.transitMaterial;
+          if (state.selectedId) await updateConnector(scene, state.selectedId, { material });
+          else await setPalette({ transitMaterial: { ...(getPalette().transitMaterial ?? {}), [state.kind]: material } });
+          after();
+        });
+      }
       content.querySelector("[name=transitStops]")?.addEventListener("change", async ev => {
         const n = Math.round(Number(ev.target.value));
         if (!(n >= 2)) return;

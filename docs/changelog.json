@@ -1,5 +1,31 @@
 [
   {
+    "version": "0.5.4",
+    "date": "2026-12-31",
+    "pl": {
+      "gm": [
+        "Szyb: nowy rodzaj przejścia — pusty szyb na kilku poziomach z przejściem na każdym; wspinaczka z wyborem piętra.",
+        "Winda pamięta, gdzie stoi kabina: tam kafel kabiny, na innych przystankach pusty szyb; wezwana z innego piętra najpierw przyjeżdża.",
+        "Materiały przejść: drewno, kamień (schody) i metal — wybór w palecie.",
+        "Profile Weavera dla Threshold z teksturami ścian, płotów i poręczy (zestaw fantasy i postapo)."
+      ],
+      "players": [
+        "Wspinaczka szybem i jazda windą, która musi najpierw do ciebie przyjechać."
+      ]
+    },
+    "en": {
+      "gm": [
+        "Shaft: a new transit kind — an empty shaft over several levels with a gap on each; climbing with a choice of floor.",
+        "A lift remembers where its cabin is: the cabin tile there, the empty shaft on the other stops; called from another floor it comes first.",
+        "Transit materials: wood, stone (stairs) and metal — chosen in the palette.",
+        "Weaver's profiles for Threshold with wall, fence and railing textures (fantasy and post-apocalyptic sets)."
+      ],
+      "players": [
+        "Climbing a shaft, and a lift that first has to come to you."
+      ]
+    }
+  },
+  {
     "version": "0.5.3",
     "date": "2026-12-28",
     "pl": {

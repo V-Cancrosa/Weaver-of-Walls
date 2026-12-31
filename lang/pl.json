@@ -137,7 +137,8 @@
         "stairs": "Schody",
         "ladder": "Drabina",
         "trapdoor": "Zapadnia",
-        "lift": "Winda"
+        "lift": "Winda",
+        "shaft": "Szyb"
       },
       "Seconds": "Czas przejścia (s)",
       "Selected": "Zaznaczone przejście",
@@ -164,6 +165,10 @@
         "lift": {
           "up": "Jedziesz windą w górę…",
           "down": "Jedziesz windą w dół…"
+        },
+        "shaft": {
+          "up": "Wspinasz się szybem…",
+          "down": "Schodzisz szybem…"
         }
       },
       "Removed": "Usunięto przejścia prowadzące na usunięty poziom: {n}.",
@@ -172,7 +177,13 @@
       "Stops": "Przystanki (poziomy od tego w górę)",
       "LiftHint": "Winda staje na kolejnych poziomach od oglądanego w górę; na każdym szyb ma drzwi od strony strzałki. Wchodzący wybiera piętro. Czas: podany na jedno piętro, +1 s za każde kolejne.",
       "LiftAsk": "Na które piętro?",
-      "Stay": "Zostań"
+      "Stay": "Zostań",
+      "Material": {
+        "wood": "Drewno",
+        "stone": "Kamień",
+        "metal": "Metal"
+      },
+      "ShaftHint": "Pusty szyb (zepsuta winda, studnia): ściany na wszystkich przystankach, przejście w każdym; wspinaczka trwa podany czas za każde piętro."
     }
   },
   "TYPES": {

@@ -137,7 +137,8 @@
         "stairs": "Stairs",
         "ladder": "Ladder",
         "trapdoor": "Trapdoor",
-        "lift": "Lift"
+        "lift": "Lift",
+        "shaft": "Shaft"
       },
       "Seconds": "Transit time (s)",
       "Selected": "Selected transit",
@@ -164,6 +165,10 @@
         "lift": {
           "up": "Going up in the lift…",
           "down": "Going down in the lift…"
+        },
+        "shaft": {
+          "up": "Climbing up the shaft…",
+          "down": "Climbing down the shaft…"
         }
       },
       "Removed": "Transits leading to the deleted level removed: {n}.",
@@ -172,7 +177,13 @@
       "Stops": "Stops (levels from this one up)",
       "LiftHint": "The lift stops at the levels from the viewed one up; on each the shaft has a door on the arrow's side. Who steps in picks the floor. Time: as given for one floor, +1 s for each floor more.",
       "LiftAsk": "Which floor?",
-      "Stay": "Stay"
+      "Stay": "Stay",
+      "Material": {
+        "wood": "Wood",
+        "stone": "Stone",
+        "metal": "Metal"
+      },
+      "ShaftHint": "An empty shaft (a broken lift, a well): walls on every stop with a gap on each; climbing takes the given time for every floor."
     }
   },
   "TYPES": {

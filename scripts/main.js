@@ -13,6 +13,10 @@ import { ensureTiles, pruneConnectors } from "./levels/connector-store.js";
 import { hasLevels } from "./rooms/rebuild.js";
 import { openOpeningPanel } from "./ui/opening-panel.js";
 import { getOpeningProfiles, guessOpeningProfiles } from "./core/settings.js";
+import { registerWallProfiles } from "./core/wall-profiles.js";
+
+// Threshold asks for extra profiles while it starts; listen from the moment the module loads.
+Hooks.on("threshold.registerProfiles", registerWallProfiles);
 
 Hooks.once("init", () => {
   registerSettings();
@@ -53,6 +57,8 @@ Hooks.once("ready", () => {
     console.info(`${LOG_PREFIX} Threshold ${api.version ?? ""} detected: openings will use its barrier profiles.`);
     // First guess of which profile each opening kind gets, by profile names; the GM changes it in the palette.
     await repairDoubleDoors();
+    // Threshold started before Weaver listened: add Weaver's wall profiles through its registry now.
+    if (api.profiles?.list && ![...api.profiles.list()].includes("weaver-stone-wall")) registerWallProfiles(api.profiles);
     if (!game.user.isGM || !api.profiles?.list) return;
     const current = getOpeningProfiles();
     const guess = guessOpeningProfiles([...api.profiles.list()], current);
