@@ -2,7 +2,7 @@ import { LOG_PREFIX, MODULE_ID, SYNC_OPTION } from "../core/constants.js";
 import { enqueue } from "../rooms/queue.js";
 import { rebuild } from "../rooms/rebuild.js";
 import { pushConnectorUndo } from "../rooms/undo.js";
-import { tileData, TRANSIT_SECONDS } from "./connectors.js";
+import { endsOf, levelOfEnd, stopsOf, tileData, TRANSIT_SECONDS } from "./connectors.js";
 
 /**
  * Connectors (stairs, ladders, trapdoors) live in the scene's flags; each has a Region at both
@@ -24,9 +24,9 @@ export function regionData(connector, end, name) {
   const [x0, y0, x1, y1] = connector.rect;
   return {
     name,
-    color: connector.kind === "stairs" ? "#c8a165" : connector.kind === "ladder" ? "#9b7a4d" : "#7a5c3a",
+    color: { stairs: "#c8a165", ladder: "#9b7a4d", trapdoor: "#7a5c3a", lift: "#8d9198" }[connector.kind] ?? "#c8a165",
     shapes: [{ type: "rectangle", x: x0, y: y0, width: x1 - x0, height: y1 - y0, rotation: 0, hole: false }],
-    levels: [end === "from" ? connector.from : connector.to],
+    levels: [levelOfEnd(connector, end)],
     behaviors: [{ type: TRANSIT_TYPE, name, system: { connector: connector.id, end } }],
     flags: { [MODULE_ID]: { connector: { id: connector.id, end } } }
   };
@@ -43,13 +43,17 @@ export async function syncRegions(scene, { label = id => id } = {}) {
     const flag = regionFlag(region);
     if (!flag) continue;
     const c = byId.get(flag.id);
-    const level = c && (flag.end === "from" ? c.from : c.to);
+    const level = c && levelOfEnd(c, flag.end);
     const shape = region.shapes?.[0];
     const fits = c && shape && [shape.x, shape.y, shape.x + shape.width, shape.y + shape.height].join() === c.rect.join() && Array.from(region.levels ?? []).includes(level);
     if (fits) have.add(`${flag.id}:${flag.end}`);
     else stale.push(region.id);
   }
-  const missing = list.flatMap(c => ["from", "to"].filter(end => !have.has(`${c.id}:${end}`)).map(end => regionData(c, end, label(c, end))));
+  const missing = list.flatMap(c =>
+    endsOf(c)
+      .filter(({ end }) => !have.has(`${c.id}:${end}`))
+      .map(({ end }) => regionData(c, end, label(c, end, scene)))
+  );
   if (stale.length) await scene.deleteEmbeddedDocuments("Region", stale, { [SYNC_OPTION]: true });
   if (missing.length) await scene.createEmbeddedDocuments("Region", missing, { [SYNC_OPTION]: true });
   return { created: missing.length, deleted: stale.length };
@@ -63,8 +67,8 @@ export async function syncTiles(scene) {
   const levelBottom = id => Number(scene.levels?.get?.(id)?.elevation?.bottom) || 0;
   const want = new Map();
   for (const c of getConnectors(scene)) {
-    for (const end of ["from", "to"]) {
-      const data = tileData(c, end, levelBottom(end === "from" ? c.from : c.to));
+    for (const { end, level } of endsOf(c)) {
+      const data = tileData(c, end, levelBottom(level));
       if (data) want.set(`${c.id}:${end}`, data);
     }
   }
@@ -84,8 +88,9 @@ export async function syncTiles(scene) {
   return { created: missing.length, deleted: stale.length };
 }
 
-const regionLabel = (c, end) => {
+const regionLabel = (c, end, scene) => {
   const kind = game.i18n.localize(`WOW.Transit.Kind.${c.kind}`);
+  if (c.kind === "lift") return `${kind} (${scene?.levels?.get?.(end)?.name ?? end})`;
   return `${kind} ${game.i18n.localize(end === "from" ? "WOW.Transit.Bottom" : "WOW.Transit.Top")}`;
 };
 
@@ -121,11 +126,12 @@ export async function applyConnectors(scene) {
  * A new connector from the lower level `from` to the level above, `to`.
  * @returns {Promise<object|null>}
  */
-export async function addConnector(scene, { kind, rect, dir, from, to, seconds, texture }) {
+export async function addConnector(scene, { kind, rect, dir, from, to, seconds, texture, stops }) {
   let added = null;
   await operate(scene, list => {
     added = { id: foundry.utils.randomID(), kind, rect, dir, from, to, seconds: Number(seconds ?? TRANSIT_SECONDS[kind]) };
     if (texture) added.texture = texture;
+    if (kind === "lift" && stops?.length) Object.assign(added, { stops: [...stops], from: stops[0], to: stops.at(-1) });
     return [...list, added];
   });
   return added;
@@ -137,6 +143,8 @@ export function updateConnector(scene, id, changes) {
     if (!c) return null;
     const before = JSON.stringify(c);
     Object.assign(c, changes);
+    // null takes a field away (a texture back to Weaver's, a lift's stops when it becomes stairs).
+    for (const [k, v] of Object.entries(changes)) if (v === null) delete c[k];
     return JSON.stringify(c) === before ? null : list;
   });
 }
@@ -153,7 +161,7 @@ export function pruneConnectors(scene) {
   return enqueue(scene, async () => {
     const live = new Set(Array.from(scene.levels ?? [], l => l.id));
     const list = getConnectors(scene);
-    const kept = list.filter(c => live.has(c.from) && live.has(c.to));
+    const kept = list.filter(c => stopsOf(c).every(l => live.has(l)));
     if (kept.length === list.length) return 0;
     await setConnectors(scene, kept);
     await applyConnectors(scene);

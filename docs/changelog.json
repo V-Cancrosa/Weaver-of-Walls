@@ -1,5 +1,27 @@
 [
   {
+    "version": "0.5.3",
+    "date": "2026-12-28",
+    "pl": {
+      "gm": [
+        "Winda (Foundry V14): w palecie przejścia rodzaj Winda i liczba przystanków. Szyb to pokój na wszystkich przystankach z drzwiami na każdym; na każdym przystanku region i kafel kabiny.",
+        "Czas jazdy: podany na jedno piętro, +1 s za każde kolejne. Usunięcie któregoś z poziomów zabiera windę."
+      ],
+      "players": [
+        "W windzie wybierasz piętro (albo zostajesz); jazda trwa chwilę, potem token i widok są na wybranym poziomie."
+      ]
+    },
+    "en": {
+      "gm": [
+        "Lift (Foundry V14): in the transit palette the Lift kind and its number of stops. The shaft is a room on all stops with a door on each; every stop has a region and a cabin tile.",
+        "Ride time: as given for one floor, +1 s for each floor more. Deleting one of its levels removes the lift."
+      ],
+      "players": [
+        "In a lift you pick the floor (or stay); the ride takes a moment, then the token and the view are on the chosen level."
+      ]
+    }
+  },
+  {
     "version": "0.5.2",
     "date": "2026-12-28",
     "pl": {

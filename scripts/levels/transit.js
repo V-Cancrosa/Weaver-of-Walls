@@ -1,6 +1,6 @@
 import { LOG_PREFIX, MODULE_ID } from "../core/constants.js";
 import { getConnectors, TRANSIT_TYPE } from "./connector-store.js";
-import { transitPlan } from "./connectors.js";
+import { stopsOf, transitPlan } from "./connectors.js";
 
 /**
  * A token on stairs, a ladder or a trapdoor: the region's behaviour asks the active GM, the GM
@@ -40,15 +40,54 @@ export function registerTransitBehavior() {
   return BehaviorClass;
 }
 
-/** A token walked into one end of a connector (runs on the mover's client). */
-export async function onTokenIn(event) {
+/** A token walked into one end of a connector (runs on the mover's client). A lift asks where to. */
+export async function onTokenIn(event, { choose = chooseStop } = {}) {
   if (!event.user?.isSelf) return;
   const token = event.data?.token;
   const region = event.region;
   if (!token || !region || token.flags?.[MODULE_ID]?.arrived === region.id) return;
   // The token stops on the first step; the rest of its path is not walked.
   await token.stopMovement?.();
-  await requestTransit(token, region);
+  const flag = region.flags?.[MODULE_ID]?.connector;
+  const connector = flag && getConnectors(region.parent ?? token.parent).find(c => c.id === flag.id);
+  let target;
+  if (connector?.kind === "lift") {
+    target = await choose(connector, flag.end, region.parent ?? token.parent);
+    if (!target) return;
+  }
+  await requestTransit(token, region, target);
+}
+
+/**
+ * The floors a lift can take the token to, for the mover to pick: the other stops, top first.
+ * @returns {{id: string, name: string}[]}
+ */
+export function liftChoices(connector, here, scene) {
+  return stopsOf(connector)
+    .filter(id => id !== here)
+    .reverse()
+    .map(id => ({ id, name: scene?.levels?.get?.(id)?.name ?? id }));
+}
+
+/** Ask the mover which floor the lift goes to (null: they stay). */
+async function chooseStop(connector, here, scene) {
+  const Dialog = foundry.applications?.api?.DialogV2;
+  const choices = liftChoices(connector, here, scene);
+  if (!Dialog || !choices.length) return choices[0]?.id ?? null;
+  try {
+    const picked = await Dialog.wait({
+      window: { title: game.i18n.localize("WOW.Transit.Kind.lift"), icon: "fa-solid fa-elevator" },
+      content: `<p>${game.i18n.localize("WOW.Transit.LiftAsk")}</p>`,
+      buttons: [
+        ...choices.map((c, i) => ({ action: c.id, label: c.name, default: i === 0 })),
+        { action: "stay", label: game.i18n.localize("WOW.Transit.Stay"), icon: "fa-solid fa-xmark" }
+      ],
+      rejectClose: false
+    });
+    return picked && picked !== "stay" ? picked : null;
+  } catch {
+    return null;
+  }
 }
 
 /** Walking off the end it arrived on: the next step onto it goes back. */
@@ -60,13 +99,14 @@ export async function onTokenOut(event) {
 
 /* ---------------- request (any client) → run (active GM) ---------------- */
 
-export async function requestTransit(token, region) {
+export async function requestTransit(token, region, target) {
   const gm = game.users.activeGM;
   if (!gm) {
     ui.notifications.warn(game.i18n.localize("WOW.Transit.NoGM"));
     return false;
   }
   const message = { type: "request", tokenUuid: token.uuid, regionUuid: region.uuid };
+  if (target) message.target = target;
   if (gm.isSelf) await runTransit(message);
   else game.socket.emit(SOCKET, message);
   return true;
@@ -75,7 +115,7 @@ export async function requestTransit(token, region) {
 const owners = token => game.users.filter(u => !u.isGM && token.testUserPermission?.(u, "OWNER")).map(u => u.id);
 
 /** The GM's side: hold the token, tell its owners, move it when the time is up. */
-export async function runTransit({ tokenUuid, regionUuid }, { wait = ms => new Promise(r => setTimeout(r, ms)) } = {}) {
+export async function runTransit({ tokenUuid, regionUuid, target }, { wait = ms => new Promise(r => setTimeout(r, ms)) } = {}) {
   if (!game.users.activeGM?.isSelf || running.has(tokenUuid)) return null;
   const token = await fromUuid(tokenUuid);
   const region = await fromUuid(regionUuid);
@@ -83,8 +123,8 @@ export async function runTransit({ tokenUuid, regionUuid }, { wait = ms => new P
   const scene = token?.parent;
   const connector = flag && scene && getConnectors(scene).find(c => c.id === flag.id);
   if (!connector) return null;
-  const plan = transitPlan(connector, flag.end, token, scene.grid?.size ?? 100);
-  const level = scene.levels?.get(plan.level);
+  const plan = transitPlan(connector, flag.end, token, scene.grid?.size ?? 100, target);
+  const level = plan && scene.levels?.get(plan.level);
   if (!level) return null;
   const until = Date.now() + plan.seconds * 1000;
   const state = { cancelled: false };

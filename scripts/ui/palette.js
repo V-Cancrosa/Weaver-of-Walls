@@ -1,7 +1,7 @@
 import { CHAIN_PRESETS, MODULE_ID, OPENING_KINDS, OPENING_WIDTHS } from "../core/constants.js";
 import { thresholdAPI } from "../core/threshold-bridge.js";
 import { getOpeningProfiles } from "../core/settings.js";
-import { FLOOR_PRESETS, toSceneUnits, unitSystem as unitSystemOf } from "../levels/floors.js";
+import { FLOOR_PRESETS, storeyLevels, toSceneUnits, unitSystem as unitSystemOf } from "../levels/floors.js";
 import { createFloor, floorHeight, nextFloorName, setFloorHeight } from "../levels/floor-ops.js";
 import { enqueue } from "../rooms/queue.js";
 import { rebuild } from "../rooms/rebuild.js";
@@ -14,7 +14,7 @@ import { deleteConnector, getConnectors, updateConnector } from "../levels/conne
  * variant. The choice is remembered per user.
  */
 
-export const DEFAULT_PALETTE = Object.freeze({ kind: "door", width: 1, double: false, preset: "wall", transitKind: "stairs", transitSeconds: null, transitTexture: "" });
+export const DEFAULT_PALETTE = Object.freeze({ kind: "door", width: 1, double: false, preset: "wall", transitKind: "stairs", transitSeconds: null, transitTexture: "", transitStops: 2 });
 let memory = { ...DEFAULT_PALETTE };
 
 const esc = value => String(value ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -68,7 +68,7 @@ export function renderFloorHTML(floor, t) {
     ${suggestion}<p class="hint">${esc(t("WOW.Palette.FloorHint"))}</p>`;
 }
 
-const TRANSIT_ICONS = { stairs: "fa-stairs", ladder: "fa-grip-lines-vertical", trapdoor: "fa-square-caret-down" };
+const TRANSIT_ICONS = { stairs: "fa-stairs", ladder: "fa-grip-lines-vertical", trapdoor: "fa-square-caret-down", lift: "fa-elevator" };
 
 /**
  * The transit tool's palette: the kind and time of the next stairs, ladder or trapdoor, or of the
@@ -81,12 +81,28 @@ export function renderTransitHTML(state, t) {
   ).join("");
   const head = state.selected ? `<p class="wow-label">${esc(t("WOW.Transit.Selected"))}</p>` : "";
   const remove = state.selected ? `<button type="button" data-action="deleteConnector"><i class="fa-solid fa-trash"></i> ${esc(t("WOW.Transit.Delete"))}</button>` : "";
+  const stops = state.kind === "lift"
+    ? `<label class="wow-field">${esc(t("WOW.Transit.Stops"))} <input type="number" name="transitStops" min="2" max="${esc(state.maxStops)}" step="1" value="${esc(state.stops)}"></label><p class="hint">${esc(t("WOW.Transit.LiftHint"))}</p>`
+    : "";
   const warn = state.hasAbove ? "" : `<p class="hint">${esc(t("WOW.Transit.NoLevelAbove"))}</p>`;
   return `${head}<div class="wow-row">${kinds}</div>
     <label class="wow-field">${esc(t("WOW.Transit.Seconds"))} <input type="number" name="transitSeconds" min="0" max="60" step="0.5" value="${esc(state.seconds)}"></label>
     <label class="wow-field">${esc(t("WOW.Transit.Texture"))}
       <span class="wow-row"><input type="text" name="transitTexture" placeholder="${esc(t("WOW.Transit.TextureDefault"))}" value="${esc(state.texture ?? "")}"><button type="button" data-action="pickTexture" title="${esc(t("WOW.Transit.Texture"))}"><i class="fa-solid fa-file-image"></i></button></span></label>
-    ${remove}${warn}<p class="hint">${esc(t("WOW.Palette.TransitHint"))}</p>`;
+    ${stops}${remove}${warn}<p class="hint">${esc(t("WOW.Palette.TransitHint"))}</p>`;
+}
+
+/**
+ * Turning a selected transit into another kind: a lift keeps (or gets) stops from its bottom up,
+ * the others go back to the two levels it joins.
+ */
+function kindChange(c, kind, scene) {
+  const changes = { kind, seconds: TRANSIT_SECONDS[kind] };
+  if (!c) return changes;
+  if (kind === "lift") changes.stops = c.stops?.length ? c.stops : [c.from, c.to];
+  else if (c.stops?.length) Object.assign(changes, { stops: null, to: c.stops[1] ?? c.to });
+  void scene;
+  return changes;
 }
 
 /** What the transit palette shows: the selected connector, else the next one. */
@@ -98,7 +114,11 @@ function transitState(scene) {
   const levels = Array.from(scene?.levels ?? [], l => ({ id: l.id, elevation: l.elevation }));
   const up = [...levels].sort((a, b) => (Number(a.elevation?.bottom) || 0) - (Number(b.elevation?.bottom) || 0));
   const i = up.findIndex(l => l.id === canvas.level?.id);
-  return { kind, seconds: sel?.seconds ?? p.transitSeconds ?? TRANSIT_SECONDS[kind], texture: sel ? (sel.texture ?? "") : p.transitTexture, selected: Boolean(sel), selectedId: sel?.id ?? null, hasAbove: Boolean(sel) || (i >= 0 && i < up.length - 1) };
+  // A lift's stops count from its bottom level (or the viewed one for the next lift) up.
+  const base = sel ? up.findIndex(l => l.id === sel.from) : i;
+  const maxStops = Math.max(2, base >= 0 ? up.length - base : 2);
+  const stops = sel?.kind === "lift" ? (sel.stops?.length ?? 2) : Math.min(p.transitStops ?? 2, maxStops);
+  return { kind, seconds: sel?.seconds ?? p.transitSeconds ?? TRANSIT_SECONDS[kind], texture: sel ? (sel.texture ?? "") : p.transitTexture, stops, maxStops, selected: Boolean(sel), selectedId: sel?.id ?? null, hasAbove: Boolean(sel) || (i >= 0 && i < up.length - 1) };
 }
 
 /** What the GM typed for the next floor, kept while the palette re-draws. */
@@ -222,7 +242,7 @@ function getPaletteClass() {
       for (const el of content.querySelectorAll("[data-transit-kind]")) {
         el.addEventListener("click", async () => {
           const kind = el.dataset.transitKind;
-          if (state.selectedId) await updateConnector(scene, state.selectedId, { kind, seconds: TRANSIT_SECONDS[kind] });
+          if (state.selectedId) await updateConnector(scene, state.selectedId, kindChange(getConnectors(scene).find(c => c.id === state.selectedId), kind, scene));
           else await setPalette({ transitKind: kind, transitSeconds: null });
           after();
         });
@@ -232,6 +252,18 @@ function getPaletteClass() {
         if (!(v >= 0)) return;
         if (state.selectedId) await updateConnector(scene, state.selectedId, { seconds: v });
         else await setPalette({ transitSeconds: v });
+        after();
+      });
+      content.querySelector("[name=transitStops]")?.addEventListener("change", async ev => {
+        const n = Math.round(Number(ev.target.value));
+        if (!(n >= 2)) return;
+        if (state.selectedId) {
+          const sel = getConnectors(scene).find(c => c.id === state.selectedId);
+          const levels = Array.from(scene.levels ?? [], l => ({ id: l.id, elevation: l.elevation }));
+          const stops = sel && storeyLevels(levels, sel.from, n);
+          if (!stops) return ui.notifications.warn(game.i18n.format("WOW.RoomPanel.NoLevelsAbove", { n }));
+          await updateConnector(scene, state.selectedId, { stops, to: stops.at(-1) });
+        } else await setPalette({ transitStops: n });
         after();
       });
       const setTexture = async path => {

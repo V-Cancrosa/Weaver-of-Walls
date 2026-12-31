@@ -1,12 +1,41 @@
 /**
- * Pure helpers for connectors between levels (V14): stairs, ladders, trapdoors. A connector is
- * a rectangle on the lower level leading to the level above; stairs run in a direction (`dir`,
- * the side where they come out on top).
+ * Pure helpers for connectors between levels (V14): stairs, ladders, trapdoors, lifts. A connector
+ * is a rectangle on the lower level leading to the level above; stairs run in a direction (`dir`,
+ * the side where they come out on top). A lift has `stops` (levels, bottom first) and its door
+ * on the `dir` side; its ends are named by their level.
  */
 
-export const CONNECTOR_KINDS = Object.freeze(["stairs", "ladder", "trapdoor"]);
-/** Seconds a token takes on each kind. */
-export const TRANSIT_SECONDS = Object.freeze({ stairs: 3, ladder: 4, trapdoor: 1 });
+export const CONNECTOR_KINDS = Object.freeze(["stairs", "ladder", "trapdoor", "lift"]);
+/** Seconds a token takes on each kind (a lift: for one floor; +1 s for each floor more). */
+export const TRANSIT_SECONDS = Object.freeze({ stairs: 3, ladder: 4, trapdoor: 1, lift: 5 });
+
+/** The levels a connector stops at, bottom first. */
+export const stopsOf = c => (c.kind === "lift" && c.stops?.length ? [...c.stops] : [c.from, c.to].filter(Boolean));
+
+/** The connector's ends: `end` names it in region and tile flags, `level` is where it stands. */
+export function endsOf(c) {
+  if (c.kind === "lift") return stopsOf(c).map(level => ({ end: level, level }));
+  return [
+    { end: "from", level: c.from },
+    { end: "to", level: c.to }
+  ];
+}
+
+/** The level one end of a connector stands on. */
+export const levelOfEnd = (c, end) => endsOf(c).find(e => e.end === end)?.level ?? null;
+
+/** A lift's time between two stops: its seconds for one floor, one more for each floor beyond. */
+export function liftSeconds(c, from, to) {
+  const stops = stopsOf(c);
+  const floors = Math.abs(stops.indexOf(to) - stops.indexOf(from));
+  return Number(c.seconds ?? TRANSIT_SECONDS.lift) + Math.max(0, floors - 1);
+}
+
+/** The middle of the rectangle's `dir` side: where a lift's door is. */
+export function sideMiddle([x0, y0, x1, y1], dir) {
+  const [cx, cy] = [(x0 + x1) / 2, (y0 + y1) / 2];
+  return { n: [cx, y0], s: [cx, y1], w: [x0, cy], e: [x1, cy] }[dir] ?? [cx, y1];
+}
 /** A railing: stops movement, lets sight, light and sound through (as toward a void). */
 export const RAILING_WALL = Object.freeze({ move: 20, sight: 0, light: 0, sound: 0, threshold: null });
 /** Synthetic rooms made from connectors carry this prefix in their id. */
@@ -58,33 +87,48 @@ export function landing({ kind, rect: [x0, y0, x1, y1], dir }, up, gridSize) {
 }
 
 /**
- * The hidden wall chains connectors add to the floor above: the railing around stairs.
- * They go through the engine like a chain drawn there, so they share and merge like walls do.
+ * The hidden rooms connectors add: the railing around stairs on the floor above (a chain), and a
+ * lift's shaft (a room on all its stops, with a door on each). They go through the engine like
+ * rooms drawn there, so they share and merge like walls do.
  */
 export function connectorChains(connectors) {
-  return connectors
-    .filter(c => c.kind === "stairs" && c.to)
-    .map((c, i) => ({
-      id: `${CONNECTOR_ROOM}${c.id}`,
-      name: c.id,
-      order: 1e6 + i,
-      levels: [c.to],
-      source: { kind: "chain", points: railingPath(c.rect, c.dir) },
-      wall: { ...RAILING_WALL },
-      suppressed: [],
-      openings: []
-    }));
+  const out = [];
+  connectors.forEach((c, i) => {
+    const base = { id: `${CONNECTOR_ROOM}${c.id}`, name: c.id, order: 1e6 + i, suppressed: [] };
+    if (c.kind === "stairs" && c.to) {
+      out.push({ ...base, levels: [c.to], source: { kind: "chain", points: railingPath(c.rect, c.dir) }, wall: { ...RAILING_WALL }, openings: [] });
+    } else if (c.kind === "lift") {
+      const [x0, y0, x1, y1] = c.rect;
+      const stops = stopsOf(c);
+      const at = sideMiddle(c.rect, c.dir);
+      out.push({
+        ...base,
+        levels: stops,
+        source: { kind: "rect", points: [[x0, y0], [x1, y0], [x1, y1], [x0, y1]] },
+        wall: { move: 20, sight: 20, light: 20, sound: 20, threshold: null },
+        openings: stops.map(level => ({ id: `${c.id}-${level}`, kind: "door", width: 1, double: false, at, threshold: null, level }))
+      });
+    }
+  });
+  return out;
 }
 
 /**
  * What happens to a token that walked into one end of the connector.
  * @param {object} connector
- * @param {"from"|"to"} end  the end it walked into
+ * @param {string} end  the end it walked into ("from"/"to"; for a lift, its level)
  * @param {{x: number, y: number, width: number, height: number}} token  (size in cells)
  * @param {number} gridSize
- * @returns {{level: string, x: number, y: number, seconds: number, up: boolean, arriveAt: "from"|"to"}}
+ * @param {string} [target]  a lift's chosen stop
+ * @returns {{level: string, x: number, y: number, seconds: number, up: boolean, arriveAt: string}|null}
  */
-export function transitPlan(connector, end, token, gridSize) {
+export function transitPlan(connector, end, token, gridSize, target) {
+  if (connector.kind === "lift") {
+    const stops = stopsOf(connector);
+    if (!stops.includes(end) || !stops.includes(target) || target === end) return null;
+    const up = stops.indexOf(target) > stops.indexOf(end);
+    return { level: target, x: token.x, y: token.y, seconds: liftSeconds(connector, end, target), up, arriveAt: target };
+  }
   const up = end === "from";
   const level = up ? connector.to : connector.from;
   const centre = landing(connector, up, gridSize);
@@ -99,14 +143,16 @@ export const TEXTURE_DIR = "modules/weaver-of-walls/assets/textures";
 export const CONNECTOR_TEXTURES = Object.freeze({
   stairs: Object.freeze({ from: "stairs.svg", to: "stairs.svg" }),
   ladder: Object.freeze({ from: "ladder.svg", to: "hatch.svg" }),
-  trapdoor: Object.freeze({ from: "ladder.svg", to: "trapdoor.svg" })
+  trapdoor: Object.freeze({ from: "ladder.svg", to: "trapdoor.svg" }),
+  lift: Object.freeze({ any: "lift.svg" })
 });
 const ROTATION = { n: 0, e: 90, s: 180, w: 270 };
 
 /** The image at one end: the GM's own (both ends), else Weaver's for the kind. */
 export function textureOf(connector, end) {
   if (connector.texture) return connector.texture;
-  const file = CONNECTOR_TEXTURES[connector.kind]?.[end];
+  const set = CONNECTOR_TEXTURES[connector.kind];
+  const file = set?.[end] ?? set?.any;
   return file ? `${TEXTURE_DIR}/${file}` : null;
 }
 
@@ -122,7 +168,8 @@ export function tileData(connector, end, elevation = 0) {
   if (!src) return null;
   const [x0, y0, x1, y1] = connector.rect;
   const [w, h] = [x1 - x0, y1 - y0];
-  const dir = connector.kind === "stairs" ? connector.dir : w > h ? "e" : "n";
+  // Stairs and a lift's door turn with `dir` (a lift's texture has its door to the north).
+  const dir = ["stairs", "lift"].includes(connector.kind) ? connector.dir : w > h ? "e" : "n";
   const rotation = ROTATION[dir] ?? 0;
   const quarter = rotation % 180 !== 0;
   const [tw, th] = quarter ? [h, w] : [w, h];
@@ -135,7 +182,7 @@ export function tileData(connector, end, elevation = 0) {
     height: th,
     rotation,
     elevation,
-    levels: [end === "from" ? connector.from : connector.to],
+    levels: [levelOfEnd(connector, end)],
     flags: { "weaver-of-walls": { connector: { id: connector.id, end } } }
   };
 }
