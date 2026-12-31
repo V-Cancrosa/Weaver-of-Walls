@@ -186,7 +186,7 @@ test("a deleted level takes its stairs with it", async () => {
 test("each end gets Weaver's texture, turned the way the stairs lead; ladders lie along the long side", async () => {
   const { tileData, textureOf } = await import("../scripts/levels/connectors.js");
   const up = tileData(stairs(), "from", 0);
-  assert.equal(up.texture.src, "modules/weaver-of-walls/assets/textures/stairs.svg");
+  assert.equal(up.texture.src, "modules/weaver-of-walls/assets/textures/stairs-wood.svg");
   // V14: a tile stands on its origin, the centre of the rectangle (seen in Foundry: top-left was taken as the centre).
   assert.deepEqual([up.x, up.y, up.width, up.height, up.rotation, up.levels], [150, 250, 100, 300, 0, ["g"]]);
   assert.deepEqual([up.texture.anchorX, up.texture.anchorY], [0.5, 0.5]);
@@ -196,8 +196,8 @@ test("each end gets Weaver's texture, turned the way the stairs lead; ladders li
   assert.equal(tileData(stairs({ dir: "s" }), "from").rotation, 180);
   const ladder = stairs({ kind: "ladder", rect: [0, 0, 300, 100], dir: "n" });
   assert.equal(tileData(ladder, "from").rotation, 90, "along the long side");
-  assert.match(textureOf(ladder, "to"), /hatch\.svg$/);
-  assert.match(textureOf(stairs({ kind: "trapdoor" }), "to"), /trapdoor\.svg$/);
+  assert.match(textureOf(ladder, "to"), /hatch-wood\.svg$/);
+  assert.match(textureOf(stairs({ kind: "trapdoor" }), "to"), /trapdoor-wood\.svg$/);
   assert.equal(textureOf(stairs({ texture: "maps/my-stairs.webp" }), "to"), "maps/my-stairs.webp", "the GM's own on both ends");
 });
 
@@ -237,7 +237,7 @@ test("a lift: its ends are its stops, the time grows with the floors, the token 
   assert.equal(liftSeconds(lift(), "g", "f"), 5);
   assert.equal(liftSeconds(lift(), "g", "a"), 6);
   const up = transitPlan(lift(), "g", { x: 520, y: 120 }, 100, "a");
-  assert.deepEqual(up, { level: "a", x: 520, y: 120, seconds: 6, up: true, arriveAt: "a" });
+  assert.deepEqual(up, { level: "a", x: 520, y: 120, seconds: 6, up: true, arriveAt: "a", wait: 0 });
   assert.equal(transitPlan(lift(), "f", { x: 0, y: 0 }, 100, "g").up, false);
   assert.equal(transitPlan(lift(), "g", { x: 0, y: 0 }, 100, "g"), null, "not to where it is");
   assert.equal(transitPlan(lift(), "g", { x: 0, y: 0 }, 100, "x"), null, "not off its stops");
@@ -264,7 +264,8 @@ test("a lift gets a region and a tile on every stop; a deleted stop takes the li
   assert.deepEqual(await syncRegions(scene, { label: (c, end, s) => s.levels.get(end).name }), { created: 3, deleted: 0 });
   assert.deepEqual([...scene.regions].map(r => r.name).sort(), ["Parter", "Piętro", "Strych"]);
   assert.deepEqual(await syncTiles(scene), { created: 3, deleted: 0 });
-  assert.ok([...scene.tiles].every(t => t.texture.src.endsWith("lift.svg") && t.rotation === 180));
+  assert.ok([...scene.tiles].every(t => t.rotation === 180));
+  assert.deepEqual([...scene.tiles].map(t => [t.levels[0], t.texture.src.split("/").pop()]).sort(), [["a", "shaft-wood.svg"], ["f", "shaft-wood.svg"], ["g", "lift-wood.svg"]], "the cabin stands on the lowest stop; the others show the empty shaft");
   scene.levels.delete("f");
   assert.equal(await pruneConnectors(scene), 1);
   assert.equal(scene.regions.size, 0);
@@ -312,4 +313,40 @@ test("a lift inside a hall: the hall gets a cavity, the shaft's walls are not do
   const shaftEdge = walls.filter(w => w.c.every((v, i) => (i % 2 ? v >= 100 && v <= 200 : v >= 500 && v <= 600)));
   assert.ok(shaftEdge.length >= 4, "the shaft's walls are there");
   assert.ok(shaftEdge.filter(w => !w.door).every(w => w.flags["weaver-of-walls"].wall.rooms.length === 2), "shared by hall and shaft");
+});
+
+test("materials: each kind has its own, stairs also in stone; a painted image wins over the vector one", async () => {
+  const { materialOf, PAINTED, textureOf } = await import("../scripts/levels/connectors.js");
+  assert.equal(materialOf(stairs()), "wood");
+  assert.equal(materialOf(stairs({ material: "stone" })), "stone");
+  assert.equal(materialOf(stairs({ kind: "ladder", material: "stone" })), "wood", "ladders come in wood and metal only");
+  assert.match(textureOf(stairs({ material: "metal" }), "from"), /stairs-metal\.svg$/);
+  PAINTED.add("stairs-metal");
+  try {
+    assert.match(textureOf(stairs({ material: "metal" }), "from"), /stairs-metal\.webp$/);
+  } finally {
+    PAINTED.delete("stairs-metal");
+  }
+});
+
+test("a lift's cabin: shown where it stands; called from elsewhere it comes first", async () => {
+  const { cabinOf, textureOf } = await import("../scripts/levels/connectors.js");
+  const l = lift({ cabin: "a", material: "metal" });
+  assert.equal(cabinOf(l), "a");
+  assert.match(textureOf(l, "a"), /lift-metal\.svg$/);
+  assert.match(textureOf(l, "g"), /shaft-metal\.svg$/);
+  // Called from the ground floor while the cabin is in the attic (2 floors away: 6 s), then up one floor (5 s).
+  const plan = transitPlan(l, "g", { x: 0, y: 0 }, 100, "f");
+  assert.deepEqual([plan.wait, plan.seconds], [6, 11]);
+  assert.equal(cabinOf(lift({ cabin: "gone" })), "g", "an unknown level: the lowest stop");
+});
+
+test("an empty shaft: open on every stop, climbed floor by floor", async () => {
+  const shaft = lift({ id: "S1", kind: "shaft", seconds: 6 });
+  const [room] = connectorChains([shaft]);
+  assert.deepEqual(room.openings.map(o => o.kind), ["passage", "passage", "passage"]);
+  const walls = planWalls({ rooms: [room], walls: [], clipper, withLevels: true, gridSize: 100 }).create;
+  assert.equal(walls.filter(w => w.door).length, 0, "no doors, a gap");
+  assert.equal(transitPlan(shaft, "g", { x: 0, y: 0 }, 100, "a").seconds, 12, "two floors climbed");
+  assert.equal(transitPlan(shaft, "a", { x: 0, y: 0 }, 100, "f").up, false);
 });

@@ -1,5 +1,5 @@
 export const MODULE_ID = "weaver-of-walls";
-export const MODULE_VERSION = "0.5.3";
+export const MODULE_VERSION = "0.5.4";
 export const LOG_PREFIX = "[WOW]";
 
 /** The optional companion module that turns openings into barrier profiles. */

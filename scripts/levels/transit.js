@@ -1,6 +1,6 @@
 import { LOG_PREFIX, MODULE_ID } from "../core/constants.js";
-import { getConnectors, TRANSIT_TYPE } from "./connector-store.js";
-import { stopsOf, transitPlan } from "./connectors.js";
+import { getConnectors, setCabin, TRANSIT_TYPE } from "./connector-store.js";
+import { isMultiStop, stopsOf, transitPlan } from "./connectors.js";
 
 /**
  * A token on stairs, a ladder or a trapdoor: the region's behaviour asks the active GM, the GM
@@ -51,7 +51,7 @@ export async function onTokenIn(event, { choose = chooseStop } = {}) {
   const flag = region.flags?.[MODULE_ID]?.connector;
   const connector = flag && getConnectors(region.parent ?? token.parent).find(c => c.id === flag.id);
   let target;
-  if (connector?.kind === "lift") {
+  if (isMultiStop(connector)) {
     target = await choose(connector, flag.end, region.parent ?? token.parent);
     if (!target) return;
   }
@@ -151,6 +151,8 @@ export async function runTransit({ tokenUuid, regionUuid, target }, { wait = ms 
       },
       { [TRANSIT_OPTION]: true, animate: false }
     );
+    // The lift's cabin is now where it took the token.
+    if (connector.kind === "lift") await setCabin(scene, connector.id, plan.level);
     const done = { type: "done", tokenUuid, sceneId: scene.id, level: plan.level, users: progress.users };
     game.socket?.emit(SOCKET, done);
     onMessage(done);

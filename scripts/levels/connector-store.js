@@ -2,7 +2,7 @@ import { LOG_PREFIX, MODULE_ID, SYNC_OPTION } from "../core/constants.js";
 import { enqueue } from "../rooms/queue.js";
 import { rebuild } from "../rooms/rebuild.js";
 import { pushConnectorUndo } from "../rooms/undo.js";
-import { endsOf, levelOfEnd, stopsOf, tileData, TRANSIT_SECONDS } from "./connectors.js";
+import { endsOf, isMultiStop, levelOfEnd, stopsOf, tileData, TRANSIT_SECONDS } from "./connectors.js";
 
 /**
  * Connectors (stairs, ladders, trapdoors) live in the scene's flags; each has a Region at both
@@ -90,7 +90,7 @@ export async function syncTiles(scene) {
 
 const regionLabel = (c, end, scene) => {
   const kind = game.i18n.localize(`WOW.Transit.Kind.${c.kind}`);
-  if (c.kind === "lift") return `${kind} (${scene?.levels?.get?.(end)?.name ?? end})`;
+  if (isMultiStop(c)) return `${kind} (${scene?.levels?.get?.(end)?.name ?? end})`;
   return `${kind} ${game.i18n.localize(end === "from" ? "WOW.Transit.Bottom" : "WOW.Transit.Top")}`;
 };
 
@@ -126,12 +126,13 @@ export async function applyConnectors(scene) {
  * A new connector from the lower level `from` to the level above, `to`.
  * @returns {Promise<object|null>}
  */
-export async function addConnector(scene, { kind, rect, dir, from, to, seconds, texture, stops }) {
+export async function addConnector(scene, { kind, rect, dir, from, to, seconds, texture, stops, material }) {
   let added = null;
   await operate(scene, list => {
     added = { id: foundry.utils.randomID(), kind, rect, dir, from, to, seconds: Number(seconds ?? TRANSIT_SECONDS[kind]) };
     if (texture) added.texture = texture;
-    if (kind === "lift" && stops?.length) Object.assign(added, { stops: [...stops], from: stops[0], to: stops.at(-1) });
+    if (material) added.material = material;
+    if (isMultiStop(added) && stops?.length) Object.assign(added, { stops: [...stops], from: stops[0], to: stops.at(-1) });
     return [...list, added];
   });
   return added;
@@ -173,4 +174,20 @@ export function pruneConnectors(scene) {
 export function ensureTiles(scene) {
   if (!scene || !getConnectors(scene).length) return null;
   return enqueue(scene, () => syncTiles(scene)).catch(err => console.error(`${LOG_PREFIX} The textures of the stairs could not be laid.`, err));
+}
+
+/**
+ * Where a lift's cabin stands now: play, not building, so no undo step. Its tiles follow (the
+ * cabin on that stop, the empty shaft on the others).
+ */
+export function setCabin(scene, id, level) {
+  return enqueue(scene, async () => {
+    const list = getConnectors(scene);
+    const c = list.find(x => x.id === id);
+    if (!c || c.cabin === level) return false;
+    c.cabin = level;
+    await setConnectors(scene, list);
+    await syncTiles(scene);
+    return true;
+  });
 }
