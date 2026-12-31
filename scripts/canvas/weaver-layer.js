@@ -64,6 +64,23 @@ const dragOrigin = event => {
 /** Grab radius for corner handles: a quarter cell, but never under 12 screen px. */
 const handleTolerance = () => Math.max(canvas.grid.size / 4, 12 / (canvas.stage.scale.x || 1));
 
+/** Selected handles take precedence over room interiors, including on the outside of an edge.
+ * Foundry sends clickLeft on pointer-down, then dragLeftStart after the drag threshold.
+ * Both callbacks must use the same hit test or the initial click can deselect the room.
+ */
+function selectedHandle(rooms, selected, point, key) {
+  const room = rooms.find(r => r.id === selected && roomOnLevel(r, key));
+  if (!room) return null;
+  let index = -1;
+  let best = Infinity;
+  const tol = handleTolerance();
+  for (const [i, [x, y]] of room.source.points.entries()) {
+    const d = Math.hypot(x - point[0], y - point[1]);
+    if (d <= tol && d < best) [index, best] = [i, d];
+  }
+  return index < 0 ? null : { room, index };
+}
+
 const onLevel = wall => !canvas.level || typeof wall.includedInLevel !== "function" || wall.includedInLevel(canvas.level);
 const weaverFlag = wall => wall.flags?.[MODULE_ID]?.wall;
 /** Weaver's walls on the viewed level (detached ones are the GM's now). */
@@ -484,15 +501,9 @@ export function getWeaverLayerClass() {
         this.gesture = { tool: "slide", opening: found.opening, roomId: found.room.id, aim: null };
       } else if (tool === "edit") {
         const rooms = getRooms(canvas.scene);
-        const sel = rooms.find(r => r.id === this.selected);
-        const tol = handleTolerance();
-        let index = -1;
-        let best = Infinity;
-        for (const [i, [x, y]] of (sel?.source.points ?? []).entries()) {
-          const d = Math.hypot(x - raw[0], y - raw[1]);
-          if (d <= tol && d < best) [index, best] = [i, d];
-        }
-        if (sel && index >= 0) {
+        const hit = selectedHandle(rooms, this.selected, raw, key);
+        if (hit) {
+          const { room: sel, index } = hit;
           this.#ctx = snapContext(sel.id);
           // A rectangle's corner keeps it a rectangle; with Alt only that corner moves.
           const free = Boolean(event.altKey ?? event.nativeEvent?.altKey);
@@ -596,7 +607,12 @@ export function getWeaverLayerClass() {
           } else if (aim) ui.notifications.warn(game.i18n.localize("WOW.Opening.NoFit"));
         }
       } else if (tool === "edit") {
-        this.selected = pickAt(getRooms(canvas.scene), raw, key);
+        const rooms = getRooms(canvas.scene);
+        // Keep the selected corner armed even when the press is outside the polygon
+        // or inside an adjacent room. The subsequent drag will reshape that corner.
+        if (!selectedHandle(rooms, this.selected, raw, key)) {
+          this.selected = pickAt(rooms, raw, key);
+        }
       } else if (tool === "transit") {
         this.selectedConnector = connectorAt(raw)?.id ?? null;
         refreshPalette("transit");

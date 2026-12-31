@@ -151,3 +151,59 @@ test("edit tool picks a chain by its line", async () => {
   await layer._onClickLeft(at(150, 5));
   assert.equal(layer.selected, f.id);
 });
+
+test("edit: pressing a selected corner preserves selection and dragging rebuilds the room", async () => {
+  const { layer, scene } = await toolLayer("edit");
+  const { addRoom, getRooms } = await import("../scripts/rooms/room-store.js");
+  const { rectPoints } = await import("../scripts/geometry/shapes.js");
+  const room = await addRoom(scene, { kind: "rect", points: rectPoints(100, 100, 300, 300), levels: [] });
+  await layer._onClickLeft(at(200, 200));
+  assert.equal(layer.selected, room.id);
+  // Foundry dispatches clickLeft on pointer-down, before recognising the drag.
+  // The press is just outside the bottom-right corner, but within its handle.
+  await layer._onClickLeft(at(305, 305));
+  assert.equal(layer.selected, room.id, "pressing the handle must not deselect the room");
+  layer._onDragLeftStart({ ...at(335, 335), interactionData: { origin: { x: 305, y: 305 } } });
+  assert.equal(layer.gesture?.tool, "vertex");
+  assert.deepEqual(layer.gesture.room.source.points[layer.gesture.index], [300, 300]);
+  await layer._onDragLeftDrop(at(400, 350));
+  const updated = getRooms(scene).find(r => r.id === room.id);
+  assert.equal(updated.source.kind, "rect");
+  assert.deepEqual(updated.source.points.map(String).sort(), rectPoints(100, 100, 400, 350).map(String).sort());
+  assert.equal(scene.walls.size, 4);
+  assert.ok([...scene.walls.values()].some(w => w.c.includes(400)));
+  assert.equal(layer.selected, room.id);
+  assert.equal(layer.gesture, null);
+  await layer._onClickLeft(at(900, 900));
+  assert.equal(layer.selected, null, "clicking empty space still deselects");
+});
+
+test("edit: an exact corner on a room boundary wins over an adjacent room", async () => {
+  const { layer, scene } = await toolLayer("edit");
+  const { addRoom } = await import("../scripts/rooms/room-store.js");
+  const { rectPoints } = await import("../scripts/geometry/shapes.js");
+  const room = await addRoom(scene, { kind: "rect", points: rectPoints(100, 100, 300, 300), levels: [] });
+  await addRoom(scene, { kind: "rect", points: rectPoints(300, 100, 500, 300), levels: [] });
+  await layer._onClickLeft(at(200, 200));
+  await layer._onClickLeft(at(300, 100));
+  assert.equal(layer.selected, room.id);
+  layer._onDragLeftStart(at(300, 100));
+  assert.equal(layer.gesture?.tool, "vertex");
+  assert.equal(layer.gesture.roomId, room.id);
+  assert.deepEqual(layer.gesture.room.source.points[layer.gesture.index], [300, 100]);
+});
+
+test("edit: Alt dragging a selected rectangle handle changes just the grabbed corner", async () => {
+  const { layer, scene } = await toolLayer("edit");
+  const { addRoom, getRooms } = await import("../scripts/rooms/room-store.js");
+  const { rectPoints } = await import("../scripts/geometry/shapes.js");
+  const room = await addRoom(scene, { kind: "rect", points: rectPoints(100, 100, 300, 300), levels: [] });
+  await layer._onClickLeft(at(200, 200));
+  await layer._onClickLeft(at(300, 300));
+  layer._onDragLeftStart({ ...at(300, 300), altKey: true });
+  assert.equal(layer.gesture?.free, true);
+  await layer._onDragLeftDrop(at(380, 350));
+  const updated = getRooms(scene).find(r => r.id === room.id);
+  assert.equal(updated.source.kind, "polygon");
+  assert.deepEqual(updated.source.points.map(String).sort(), [[100, 100], [300, 100], [380, 350], [100, 300]].map(String).sort());
+});
